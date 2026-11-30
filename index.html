@@ -146,9 +146,9 @@ button{font:inherit;color:inherit;background:none;border:0}
 .prow .pn i{font-style:normal;color:var(--fire);margin-left:2px;font-size:11px}
 .prow .ps{flex:1;font-size:13px;color:var(--body);font-variant-numeric:tabular-nums}
 .prow .ph{flex:none;font-family:var(--font-mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em}
-.arow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;
-  border-bottom:1px solid var(--hair)}
+.arow{padding:11px 0;border-bottom:1px solid var(--hair)}
 .arow:last-child{border-bottom:0}
+.atop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .arow .an{font-size:14px;color:var(--ink)}
 .arow .an::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;
   vertical-align:1px;background:var(--dot)}
@@ -156,6 +156,7 @@ button{font:inherit;color:inherit;background:none;border:0}
 .arow[data-kind="tension"]{--dot:var(--fire)}
 .arow[data-kind="conj"]{--dot:var(--water)}
 .arow .ad{font-family:var(--font-mono);font-size:11px;color:var(--dim);letter-spacing:.04em;flex:none}
+.asub{font-size:12.5px;line-height:1.7;color:var(--mute);margin-top:5px;padding-left:14px}
 .lab3{font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
   color:var(--dim);margin-bottom:12px}
 .rline{display:flex;gap:10px;margin-bottom:6px}
@@ -796,6 +797,26 @@ function aspectsOf(pts){
   return out;
 }
 const ASP_COLOR = { harmony:'var(--air)', tension:'var(--fire)', conj:'var(--water)' };
+/* 相位解释碎片：每颗星在盘里「管什么」，每种相位「怎么作用」 */
+const PLANET_FUNC = {
+  '太阳':'意志与自我', '月亮':'情绪与安全感', '水星':'思维与表达', '金星':'喜好与关系',
+  '火星':'行动与脾气', '木星':'扩张与信念', '土星':'责任与边界',
+  '天王星':'突变与独立', '海王星':'想象与消融', '冥王星':'控制与深层', '上升':'外在人格'
+};
+const ASP_VERB = {
+  '合':'黏在一起，分不开',
+  '六合':'能互相递话，配合顺畅',
+  '刑':'互相拉扯，卡着不动',
+  '三合':'顺着流，互相加成',
+  '冲':'站在对面，此消彼长'
+};
+const ASP_TIP = {
+  conj:'好处是专注、指向明确；代价是容易一起过火，缺一个踩刹车的人。',
+  '六合':'不费力，因此也容易被你当成理所当然，忘了主动用它。',
+  '刑':'最耗你的地方，也是你练得最狠的地方——成长基本都发生在这条线上。',
+  '三合':'天生的顺，用起来不费劲，但也容易变成懒。',
+  '冲':'你会在两端来回摆，直到找到中间那条线；找不到就一直晃。'
+};
 
 /* 星盘轮：整宫制，上升点标在环上，十个行星按黄经排布 */
 function chartSVG(points, ascLon){
@@ -1240,10 +1261,18 @@ function initNatal(){
     const TOP = 10;
     const aspHTML = asp.length
       ? `<div class="asps"><div class="lab3">相位 · ${asp.length} 条，按紧密程度列前 ${Math.min(TOP, asp.length)}</div>`
-        + asp.slice(0, TOP).map(x => `<div class="arow" data-kind="${x.asp.kind}">
-            <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}</span>
-            <span class="ad">${Math.round(x.sep)}°　容许 ${x.orb.toFixed(1)}°</span>
-          </div>`).join('')
+        + asp.slice(0, TOP).map(x => {
+            const fa = '与', fb = '与';
+            const a = PLANET_FUNC[x.a.label] || '这一部分';
+            const b = PLANET_FUNC[x.b.label] || '那一部分';
+            return `<div class="arow" data-kind="${x.asp.kind}">
+              <div class="atop">
+                <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}</span>
+                <span class="ad">${Math.round(x.sep)}°　容许 ${x.orb.toFixed(1)}°</span>
+              </div>
+              <div class="asub">这条连的是「${a}」和「${b}」，${ASP_VERB[x.asp.n] || '彼此牵动'}。${ASP_TIP[x.asp.n] || ''}</div>
+            </div>`;
+          }).join('')
         + `<p class="rpara">颜色：橙色为张力（刑／冲），蓝色为顺流（六合／三合），紫色为合。容许度越小，这条相位在你身上越"说得准"。</p>`
         + `</div>`
       : `<div class="asps"><div class="lab3">相位 · Aspects</div>

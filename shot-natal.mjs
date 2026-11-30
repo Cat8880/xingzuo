@@ -32,7 +32,7 @@ try {
   })()`);
   await sleep(600);
   const box = await evalJS(`(() => { const r = document.querySelector('.birth').getBoundingClientRect();
-    return { x: 0, y: Math.max(0, r.top + window.scrollY - 12), w: 390, h: Math.min(1200, r.height + 24) }; })()`);
+    return { x: 0, y: Math.max(0, r.top + window.scrollY - 12), w: 390, h: Math.min(2400, r.height + 24) }; })()`);
   const png = await send('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: box.w, height: box.h, scale: 1 }, captureBeyondViewport: true });
   writeFileSync(new URL('./shots/11-natal-block.png', import.meta.url), Buffer.from(png.data, 'base64'));
   console.log('shot -> 11-natal-block.png', box);
