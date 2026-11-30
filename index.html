@@ -133,6 +133,19 @@ button{font:inherit;color:inherit;background:none;border:0}
 .nrow .ar{color:var(--dim);font-size:13px;margin-top:2px}
 
 .read3{border-top:1px solid var(--hair);margin-top:4px;padding-top:16px}
+.wheel{max-width:320px;margin:22px auto 0}
+.wheel-cap{text-align:center;font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:.04em}
+.asps{margin-top:22px;border-top:1px solid var(--hair);padding-top:14px}
+.arow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--hair)}
+.arow:last-child{border-bottom:0}
+.arow .an{font-size:14px;color:var(--ink)}
+.arow .an::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;
+  vertical-align:1px;background:var(--dot)}
+.arow[data-kind="harmony"]{--dot:var(--air)}
+.arow[data-kind="tension"]{--dot:var(--fire)}
+.arow[data-kind="conj"]{--dot:var(--water)}
+.arow .ad{font-family:var(--font-mono);font-size:11px;color:var(--dim);letter-spacing:.04em;flex:none}
 .lab3{font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
   color:var(--dim);margin-bottom:12px}
 .rline{display:flex;gap:10px;margin-bottom:6px}
@@ -692,6 +705,67 @@ function signOfLongitude(lon){
   const deg = l - idx * 30;
   return { idx, key: SIGNS[idx].key, name: SIGNS[idx].name, degInt: Math.floor(deg), min: Math.floor((deg % 1) * 60) };
 }
+/* ══════════ 相位与宫位 ══════════ */
+const ASPECTS = [
+  { n:'合',   angle:0,   orb:6, kind:'conj' },
+  { n:'六合', angle:60,  orb:4, kind:'harmony' },
+  { n:'刑',   angle:90,  orb:5, kind:'tension' },
+  { n:'三合', angle:120, orb:6, kind:'harmony' },
+  { n:'冲',   angle:180, orb:6, kind:'tension' }
+];
+function aspectsOf(pts){
+  const out = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const sep = Math.abs(((pts[i].lon - pts[j].lon + 540) % 360) - 180);
+    for (const a of ASPECTS) {
+      const diff = Math.abs(sep - a.angle);
+      if (diff <= a.orb) { out.push({ a: pts[i], b: pts[j], asp: a, sep, orb: diff }); break; }
+    }
+  }
+  return out;
+}
+const ASP_COLOR = { harmony:'var(--air)', tension:'var(--fire)', conj:'var(--water)' };
+
+/* 星盘轮：整宫制，上升点标在环上 */
+function chartSVG(sun, moon, ascLon){
+  const C = 160, R = 148, R2 = 116, RP = 84;
+  const pt = (lon, r) => {
+    const d = ((lon - ascLon) + 360) % 360;
+    const phi = (180 + d) * Math.PI / 180;
+    return [C + r * Math.cos(phi), C - r * Math.sin(phi)];
+  };
+  const f = n => n.toFixed(1);
+  let g = '';
+  g += `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--hair)"/>`;
+  g += `<circle cx="${C}" cy="${C}" r="${R2}" fill="none" stroke="var(--hair)"/>`;
+  for (let i = 0; i < 12; i++){
+    const [x1,y1] = pt(i * 30, R2), [x2,y2] = pt(i * 30, R);
+    g += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="var(--hair)"/>`;
+  }
+  for (let i = 0; i < 12; i++){
+    const [x,y] = pt(i * 30 + 15, 132);
+    g += `<text x="${f(x)}" y="${f(y)}" font-size="12" fill="var(--mute)" text-anchor="middle"
+      dominant-baseline="central" font-family="Segoe UI Symbol,Arial Unicode MS,serif">${SIGNS[i].sym}\uFE0E</text>`;
+  }
+  const [ax1,ay1] = pt(ascLon, R2), [ax2,ay2] = pt(ascLon, 128);
+  g += `<line x1="${f(ax1)}" y1="${f(ay1)}" x2="${f(ax2)}" y2="${f(ay2)}" stroke="var(--ink)" stroke-width="2"/>`;
+  g += `<circle cx="${f(ax2)}" cy="${f(ay2)}" r="2" fill="var(--ink)"/>`;
+  const labels = ['太阳','月亮','上升'];
+  const P = [{ lon: sun, r: RP }, { lon: moon, r: RP }, { lon: ascLon, r: R2 }];
+  aspectsOf([{ lon: sun, label: '太阳' }, { lon: moon, label: '月亮' }, { lon: ascLon, label: '上升' }])
+    .forEach(x => {
+      const [x1,y1] = pt(P[labels.indexOf(x.a.label)].lon, P[labels.indexOf(x.a.label)].r);
+      const [x2,y2] = pt(P[labels.indexOf(x.b.label)].lon, P[labels.indexOf(x.b.label)].r);
+      g += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"
+        stroke="${ASP_COLOR[x.asp.kind]}" stroke-width="1" opacity=".6"
+        stroke-dasharray="${x.asp.kind === 'tension' ? '3 3' : 'none'}"/>`;
+    });
+  const [sx,sy] = pt(sun, RP), [mx,my] = pt(moon, RP);
+  g += `<circle cx="${f(sx)}" cy="${f(sy)}" r="3.2" fill="var(--fire)"/>`;
+  g += `<circle cx="${f(mx)}" cy="${f(my)}" r="3.2" fill="var(--air)"/>`;
+  return `<svg viewBox="0 0 320 320" width="100%" role="img" aria-label="本命盘示意图">${g}</svg>`;
+}
+
 const CITIES = [  ['北京',39.90,116.41],['上海',31.23,121.47],['广州',23.13,113.26],['深圳',22.54,114.06],
   ['石狮',24.73,118.65],['泉州',24.87,118.68],['厦门',24.48,118.09],['福州',26.07,119.30],
   ['杭州',30.27,120.16],['宁波',29.87,121.55],['南京',32.06,118.80],['苏州',31.30,120.59],
@@ -1040,6 +1114,27 @@ function initNatal(){
       ['上升', ascendant(jd, lat, lon)]
     ].map(([label, lonv]) => ({ label, ...signOfLongitude(lonv), raw: lonv }));
 
+    const ascLon = parts[2].raw;
+    const ascSignIdx = Math.floor(ascLon / 30);
+    const houseOf = idx => ((idx - ascSignIdx + 12) % 12) + 1;
+    const asp = aspectsOf(parts.map(p => ({ lon: p.raw, label: p.label })));
+    const aspHTML = asp.length
+      ? `<div class="asps"><div class="lab3">相位 · Aspects</div>`
+        + asp.map(x => `<div class="arow" data-kind="${x.asp.kind}">
+            <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}</span>
+            <span class="ad">${Math.round(x.sep)}°　容许 ${x.orb.toFixed(1)}°</span>
+          </div>`).join('')
+        + (asp.some(x => x.asp.kind === 'tension')
+            ? `<p class="rpara">刑与冲是张力：这两部分会反复互相拉扯，越用力越明显。它不必然是坏事——你多数成长都发生在这条线上。</p>` : '')
+        + (asp.some(x => x.asp.kind === 'harmony')
+            ? `<p class="rpara">六合与三合是顺流：这两部分互相加分，不太需要你刻意协调，但也容易被你当成理所当然。</p>` : '')
+        + (asp.some(x => x.asp.kind === 'conj')
+            ? `<p class="rpara">合是贴着走：两者几乎分不开。好处是专注、指向明确；代价是容易一起过火，缺一个踩刹车的人。</p>` : '')
+        + `</div>`
+      : `<div class="asps"><div class="lab3">相位 · Aspects</div>
+          <p class="rpara" style="margin-top:0">三个点之间没有落在容许度内的主要相位。这意味着日、月、上升各走各的：不太互相牵制，但也少有人替你收拢。</p>
+        </div>`;
+
     const box = $('#natalRes');
     const rows = parts.map(p => {
       const s = SIGNS.find(x => x.key === p.key);
@@ -1053,7 +1148,7 @@ function initNatal(){
         <div class="nmain">
           <div class="ntop">
             <span class="nl">${p.label}</span>
-            <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName}</b></span>
+            <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName} · 第 ${houseOf(p.idx)} 宫</b></span>
           </div>
           <div class="nsub">${sub}</div>
         </div>
@@ -1062,6 +1157,9 @@ function initNatal(){
     }).join('');
     box.innerHTML = `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
       + rows
+      + `<div class="wheel">${chartSVG(parts[0].raw, parts[1].raw, ascLon)}</div>`
+      + `<p class="wheel-cap">整宫制 · 外圈为十二宫，白线为上升点</p>`
+      + aspHTML
       + composeNatal(parts[0], parts[1], parts[2])
       + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
     box.classList.add('on');
