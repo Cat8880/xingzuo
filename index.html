@@ -124,16 +124,33 @@ button{font:inherit;color:inherit;background:none;border:0}
 .nrow:last-of-type{border-bottom:0}
 .nrow .glyph{font-size:22px;line-height:1;width:24px;text-align:center;margin-top:1px}
 .nmain{flex:1;min-width:0}
-.ntop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ntop{display:flex;align-items:baseline;gap:10px;flex-wrap:nowrap}
 .nrow .nl{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);flex:none}
-.nrow .nv{font-size:15px;color:var(--ink)}
+.nrow .nv{font-size:15px;color:var(--ink);min-width:0}
 .nrow .nv b{font-weight:400;color:var(--mute);font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;margin-left:8px}
 .nsub{font-size:12.5px;line-height:1.65;color:var(--mute);margin-top:5px}
+.nmeta{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;color:var(--dim);margin-top:3px}
 .nsub em{font-style:normal;color:var(--dim);margin-right:4px}
 .nrow .ar{color:var(--dim);font-size:13px;margin-top:2px}
 
 .read3{border-top:1px solid var(--hair);margin-top:4px;padding-top:16px}
 .wheel{max-width:320px;margin:22px auto 0}
+/* 白话读法 */
+.howto{border:1px solid var(--hair);background:var(--card-2);padding:14px;margin-bottom:16px}
+.howto ol{margin:0;padding-left:18px}
+.howto li{font-size:13px;line-height:1.8;color:var(--body);margin-bottom:7px}
+.howto li:last-child{margin-bottom:0}
+.howto b{color:var(--ink);font-weight:500}
+.gloss{margin-top:18px;border-top:1px solid var(--hair);padding-top:10px}
+.gloss summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--mute)}
+.gloss summary::-webkit-details-marker{display:none}
+.gloss summary::before{content:"＋";margin-right:8px;color:var(--dim)}
+.gloss[open] summary::before{content:"－"}
+.gloss dl{margin:6px 0 0}
+.gloss dt{font-size:13px;color:var(--ink);margin-top:12px;font-weight:500}
+.gloss dd{margin:3px 0 0;font-size:12.5px;line-height:1.75;color:var(--mute)}
+.an i{font-style:normal;color:var(--dim);font-size:11.5px;margin-left:6px;letter-spacing:.02em}
 .wheel-cap{text-align:center;font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:.04em}
 .asps{margin-top:22px;border-top:1px solid var(--hair);padding-top:14px}
 /* 十行星表 */
@@ -817,6 +834,13 @@ const ASP_TIP = {
   '三合':'天生的顺，用起来不费劲，但也容易变成懒。',
   '冲':'你会在两端来回摆，直到找到中间那条线；找不到就一直晃。'
 };
+/* 白话：宫位是「生活的哪个领域」，相位是「两个东西怎么相处」 */
+const HOUSE_MEANING = [
+  '自我与外表', '钱与价值', '说话与学习', '家庭与根', '玩乐与创造', '日常与健康',
+  '伴侣与合作', '深层与共享', '远方与信念', '事业与名声', '朋友与圈子', '隐藏与休息'
+];
+const HOUSE_SHORT = ['自我','钱财','沟通','家庭','玩乐','健康','伴侣','共享','远方','事业','朋友','休息'];
+const ASP_PLAIN = { '合':'贴在一起', '六合':'配合顺畅', '刑':'互相别扭', '三合':'顺着走', '冲':'对着干' };
 
 /* 星盘轮：整宫制，上升点标在环上，十个行星按黄经排布 */
 function chartSVG(points, ascLon){
@@ -1251,7 +1275,7 @@ function initNatal(){
         <span class="pg" style="color:${b.color}">${b.g}\uFE0E</span>
         <span class="pn">${b.n}${b.retro ? '<i>℞</i>' : ''}</span>
         <span class="ps" style="color:${EL_C[s.el]}">${sg.name} ${sg.degInt}°${String(sg.min).padStart(2,'0')}′</span>
-        <span class="ph">${houseOf(sg.idx)} 宫</span>
+        <span class="ph">${houseOf(sg.idx)} 宫 · ${HOUSE_SHORT[houseOf(sg.idx) - 1]}</span>
       </div>`;
     }).join('');
 
@@ -1267,8 +1291,8 @@ function initNatal(){
             const b = PLANET_FUNC[x.b.label] || '那一部分';
             return `<div class="arow" data-kind="${x.asp.kind}">
               <div class="atop">
-                <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}</span>
-                <span class="ad">${Math.round(x.sep)}°　容许 ${x.orb.toFixed(1)}°</span>
+                <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}<i>${ASP_PLAIN[x.asp.n] || ''}</i></span>
+                <span class="ad">偏差 ${x.orb.toFixed(1)}°</span>
               </div>
               <div class="asub">这条连的是「${a}」和「${b}」，${ASP_VERB[x.asp.n] || '彼此牵动'}。${ASP_TIP[x.asp.n] || ''}</div>
             </div>`;
@@ -1292,22 +1316,45 @@ function initNatal(){
         <div class="nmain">
           <div class="ntop">
             <span class="nl">${p.label}</span>
-            <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName} · 第 ${houseOf(p.idx)} 宫</b></span>
+            <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′</b></span>
           </div>
+          <div class="nmeta">${s.elName} · 第 ${houseOf(p.idx)} 宫 · ${HOUSE_SHORT[houseOf(p.idx) - 1]}</div>
           <div class="nsub">${sub}</div>
         </div>
         <span class="ar">→</span>
       </div>`;
     }).join('');
-    box.innerHTML = `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
+    box.innerHTML = `
+      <div class="howto">
+        <div class="lab3">怎么看这份盘 · 三步</div>
+        <ol>
+          <li><b>先记住三个词</b>：太阳＝你想成为的那个人；月亮＝你私下真正需要的那个人；上升＝别人第一眼遇到的你。</li>
+          <li><b>再看行星与「宫」</b>：每颗星落在哪个星座，就带上那个星座的味道；后面的「第 N 宫（某某）」表示它主要影响生活的哪个领域。</li>
+          <li><b>最后看「相位」</b>：两颗星之间的角度关系。配合顺畅的是你的本钱，互相别扭的是你要练的地方。</li>
+        </ol>
+      </div>`
+      + `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
       + rows
       + `<div class="wheel">${chartSVG(
             bodies.map(b => ({ lon: b.lon, glyph: b.g, color: b.color }))
               .concat([{ lon: ascLon, glyph: '', color: 'transparent' }]), ascLon)}</div>`
-      + `<p class="wheel-cap">整宫制 · 外圈十二宫 · 白线为上升点 · ℞ = 逆行</p>`
+      + `<p class="wheel-cap">外圈＝十二星座的位置　·　白线＝你的上升点　·　内圈连线＝两颗星的角度关系</p>`
       + `<div class="ptable"><div class="lab3">十行星 · Planets</div>${planetRows}</div>`
       + aspHTML
       + composeNatal(parts[0], parts[1], parts[2])
+      + `<details class="gloss">
+          <summary>术语说明 · 第一次看就点这里</summary>
+          <dl>
+            <dt>太阳星座</dt><dd>你平时说的「我是天蝎」就是它。代表核心性格、你想成为的样子。</dd>
+            <dt>月亮星座</dt><dd>你放松下来、难受时真实的样子，管情绪和安全感，平时藏得比较深。</dd>
+            <dt>上升星座</dt><dd>陌生人第一眼看到的你，也是你面对世界的「外壳」。出生时间必须准——每 4 分钟它就动 1°。</dd>
+            <dt>宫位</dt><dd>把生活分成 12 个领域：自我、钱、说话、家庭、玩乐、健康、伴侣、深层关系、远方、事业、朋友、休息。行星落在第几宫，就主要影响那个领域。</dd>
+            <dt>整宫制</dt><dd>最简洁的分宫方式：从你的上升星座起，每 30° 一宫。好懂，但不如象限宫位精细。</dd>
+            <dt>相位</dt><dd>两颗星之间的角度关系：合＝贴在一起、六合＝配合顺畅、三合＝顺着走、刑＝互相别扭、冲＝对着干。</dd>
+            <dt>偏差（容许度）</dt><dd>角度离标准值的差距。越小，这条关系在你身上越明显；一般 3° 以内才算「说得准」。</dd>
+            <dt>℞ 逆行</dt><dd>从地球看过去那颗星像在倒退，其实是轨道速度差造成的视觉现象。占星里理解为「往回看、内化」。</dd>
+          </dl>
+        </details>`
       + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
     box.classList.add('on');
     box.querySelectorAll('.nrow').forEach(r => r.addEventListener('click', () => openSign(r.dataset.key)));
