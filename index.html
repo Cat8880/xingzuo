@@ -115,14 +115,17 @@ button{font:inherit;color:inherit;background:none;border:0}
 .bform .field select:focus,.bform .field input:focus{outline:1px solid var(--ink);outline-offset:1px}
 .bbtn{width:100%;margin-top:8px;min-height:46px}
 .bnote{font-size:11px;line-height:1.7;color:var(--dim);margin-top:12px}
-.nrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--hair);cursor:pointer}
-.nrow:last-child{border-bottom:0}
-.nrow .glyph{font-size:22px;line-height:1;width:24px;text-align:center}
-.nrow .nl{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);width:50px;flex:none}
-.nrow .nv{flex:1;font-size:15px;color:var(--ink)}
-.nrow .nv b{display:block;color:var(--mute);font-weight:400;font-family:var(--font-mono);font-size:11px;
-  letter-spacing:.06em;margin-top:2px}
-.nrow .ar{color:var(--dim);font-size:13px}
+.nrow{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--hair);cursor:pointer}
+.nrow:last-of-type{border-bottom:0}
+.nrow .glyph{font-size:22px;line-height:1;width:24px;text-align:center;margin-top:1px}
+.nmain{flex:1;min-width:0}
+.ntop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.nrow .nl{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);flex:none}
+.nrow .nv{font-size:15px;color:var(--ink)}
+.nrow .nv b{font-weight:400;color:var(--mute);font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;margin-left:8px}
+.nsub{font-size:12.5px;line-height:1.65;color:var(--mute);margin-top:5px}
+.nsub em{font-style:normal;color:var(--dim);margin-right:4px}
+.nrow .ar{color:var(--dim);font-size:13px;margin-top:2px}
 
 /* ── 筛选 ── */
 .tabs{display:flex;gap:22px;margin-top:34px;border-bottom:1px solid var(--hair);overflow-x:auto;
@@ -499,6 +502,35 @@ const SIGNS = [
  advice:'每天设一条边界，哪怕只是「今晚十点后不回消息」。岸是做出来的。'}
 ];
 
+/* 三宫解释：月亮＝情绪底色，上升＝外在第一印象（太阳复用各星座的 one 句） */
+const MOON_LINE = {
+  aries:'情绪来得快去得也快，安全感来自「能立刻做点什么」。',
+  taurus:'情绪要靠确定感安抚，身体舒服了，心才安。',
+  gemini:'情绪必须说出来才消化得了，一个人闷着反而更乱。',
+  cancer:'情绪跟着记忆走，安全感就是「有个能回去的地方」。',
+  leo:'情绪需要被看见，被冷落比被批评更痛。',
+  virgo:'情绪靠秩序安抚，心里乱的时候会先去整理东西。',
+  libra:'情绪需要有人在旁边，最怕空气突然安静。',
+  scorpio:'情绪深且不外露，安全感来自「完全确定」。',
+  sagittarius:'情绪需要出口，被困住的时候最容易烦躁。',
+  capricorn:'情绪会被压成责任，难受时反而更想工作。',
+  aquarius:'情绪需要一点距离，说出来像在分析别人的事。',
+  pisces:'情绪几乎没有边界，别人的难过会变成你的。'
+};
+const RISING_LINE = {
+  aries:'快、直、有点冲，但不藏事。',
+  taurus:'稳、慢热、有质感，不轻易表态。',
+  gemini:'机灵、话多、好接近，但抓不太住。',
+  cancer:'温和、有礼，先观察再靠近。',
+  leo:'亮、有气场，一进门就在场。',
+  virgo:'干净、克制，说话有条理。',
+  libra:'好看、得体，让人本能地放松。',
+  scorpio:'安静、有距离，眼神很重。',
+  sagittarius:'松、爱笑，像随时准备出发。',
+  capricorn:'稳、成熟，不太好接近。',
+  aquarius:'特别、疏离，活在自己的频道。',
+  pisces:'软、好说话，有点飘。'
+};
 const EL_C = {fire:'var(--fire)',earth:'var(--earth)',air:'var(--air)',water:'var(--water)'};
 const MONTH_DAYS = [31,29,31,30,31,30,31,31,30,31,30,31];
 
@@ -562,8 +594,7 @@ function signOfLongitude(lon){
   const deg = l - idx * 30;
   return { idx, key: SIGNS[idx].key, name: SIGNS[idx].name, degInt: Math.floor(deg), min: Math.floor((deg % 1) * 60) };
 }
-const CITIES = [
-  ['北京',39.90,116.41],['上海',31.23,121.47],['广州',23.13,113.26],['深圳',22.54,114.06],
+const CITIES = [  ['北京',39.90,116.41],['上海',31.23,121.47],['广州',23.13,113.26],['深圳',22.54,114.06],
   ['石狮',24.73,118.65],['泉州',24.87,118.68],['厦门',24.48,118.09],['福州',26.07,119.30],
   ['杭州',30.27,120.16],['宁波',29.87,121.55],['南京',32.06,118.80],['苏州',31.30,120.59],
   ['无锡',31.49,120.31],['合肥',31.82,117.23],['济南',36.65,117.12],['青岛',36.07,120.38],
@@ -802,19 +833,30 @@ function initNatal(){
     ].map(([label, lonv]) => ({ label, ...signOfLongitude(lonv), raw: lonv }));
 
     const box = $('#natalRes');
-    box.innerHTML = parts.map(p => {
+    const rows = parts.map(p => {
       const s = SIGNS.find(x => x.key === p.key);
+      const sub = p.label === '太阳'
+        ? `<em>核心自我</em>${s.one}`
+        : p.label === '月亮'
+          ? `<em>情绪底色</em>${MOON_LINE[p.key]}`
+          : `<em>给人的第一印象</em>${RISING_LINE[p.key]}`;
       return `<div class="nrow" data-key="${p.key}" style="--el:${EL_C[s.el]}">
         <span class="glyph" style="color:${EL_C[s.el]}">${TXT(s)}</span>
-        <span class="nl">${p.label}</span>
-        <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName}</b></span>
+        <div class="nmain">
+          <div class="ntop">
+            <span class="nl">${p.label}</span>
+            <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName}</b></span>
+          </div>
+          <div class="nsub">${sub}</div>
+        </div>
         <span class="ar">→</span>
       </div>`;
     }).join('');
+    box.innerHTML = `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
+      + rows
+      + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
     box.classList.add('on');
     box.querySelectorAll('.nrow').forEach(r => r.addEventListener('click', () => openSign(r.dataset.key)));
-    box.insertAdjacentHTML('beforeend',
-      `<p class="bnote" style="margin-top:10px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`);
   });
 }
 function toastNatal(msg){
