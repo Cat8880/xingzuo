@@ -136,6 +136,16 @@ button{font:inherit;color:inherit;background:none;border:0}
 .wheel{max-width:320px;margin:22px auto 0}
 .wheel-cap{text-align:center;font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:.04em}
 .asps{margin-top:22px;border-top:1px solid var(--hair);padding-top:14px}
+/* 十行星表 */
+.ptable{margin-top:20px;border-top:1px solid var(--hair);padding-top:14px}
+.prow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair)}
+.prow:last-child{border-bottom:0}
+.prow .pg{flex:none;width:16px;text-align:center;font-size:13px;
+  font-family:"Segoe UI Symbol","Arial Unicode MS",serif;font-variant-emoji:text}
+.prow .pn{flex:none;width:56px;font-size:13px;color:var(--ink)}
+.prow .pn i{font-style:normal;color:var(--fire);margin-left:2px;font-size:11px}
+.prow .ps{flex:1;font-size:13px;color:var(--body);font-variant-numeric:tabular-nums}
+.prow .ph{flex:none;font-family:var(--font-mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em}
 .arow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;
   border-bottom:1px solid var(--hair)}
 .arow:last-child{border-bottom:0}
@@ -705,6 +715,67 @@ function signOfLongitude(lon){
   const deg = l - idx * 30;
   return { idx, key: SIGNS[idx].key, name: SIGNS[idx].name, degInt: Math.floor(deg), min: Math.floor((deg % 1) * 60) };
 }
+/* ══════════ 十行星星历（Meeus 第 31 章） ══════════ */
+const PLANET_EL = {
+  mercury:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593,
+           0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
+  venus:[0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255,
+         0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
+  earth:[1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0.0,
+         0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0.0],
+  mars:[1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891,
+        0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
+  jupiter:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909,
+           -0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
+  saturn:[9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448,
+          -0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794],
+  uranus:[19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503,
+          -0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589],
+  neptune:[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574,
+           0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664],
+  pluto:[39.48211675,0.24882730,17.14001206,238.92903833,224.06891629,110.30393684,
+         -0.00031596,0.00005170,0.00004818,145.20780515,-0.04062942,-0.01183482]
+};
+function helioOf(name, T){
+  const e = PLANET_EL[name];
+  const a = e[0] + e[6] * T, ecc = e[1] + e[7] * T;
+  const I = (e[2] + e[8] * T) * D2R;
+  const L = e[3] + e[9] * T;
+  const peri = e[4] + e[10] * T;
+  const node = (e[5] + e[11] * T) * D2R;
+  let M = n360(L - peri) * D2R;
+  let E = M + ecc * Math.sin(M);
+  for (let i = 0; i < 10; i++){
+    const dE = (E - ecc * Math.sin(E) - M) / (1 - ecc * Math.cos(E));
+    E -= dE;
+    if (Math.abs(dE) < 1e-12) break;
+  }
+  const xp = a * (Math.cos(E) - ecc), yp = a * Math.sqrt(1 - ecc * ecc) * Math.sin(E);
+  const w = (peri * D2R) - node;
+  const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(node), sO = Math.sin(node);
+  const cI = Math.cos(I), sI = Math.sin(I);
+  return {
+    x: (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+    y: (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+    z: (sw * sI) * xp + (cw * sI) * yp
+  };
+}
+function planetLon(name, jd){
+  const T = (jd - 2451545) / 36525;
+  const E = helioOf('earth', T), P = helioOf(name, T);
+  const lon = Math.atan2(P.y - E.y, P.x - E.x) * R2D;
+  return n360(lon + (5029.0966 * T + 1.11113 * T * T) / 3600); // J2000 → 当日黄道
+}
+function isRetro(name, jd){
+  return n360(planetLon(name, jd + 0.5) - planetLon(name, jd - 0.5)) > 180;
+}
+const PLANETS = [
+  { k:'mercury', n:'水星', g:'☿' }, { k:'venus', n:'金星', g:'♀' },
+  { k:'mars', n:'火星', g:'♂' }, { k:'jupiter', n:'木星', g:'♃' },
+  { k:'saturn', n:'土星', g:'♄' }, { k:'uranus', n:'天王星', g:'♅' },
+  { k:'neptune', n:'海王星', g:'♆' }, { k:'pluto', n:'冥王星', g:'♇' }
+];
+
 /* ══════════ 相位与宫位 ══════════ */
 const ASPECTS = [
   { n:'合',   angle:0,   orb:6, kind:'conj' },
@@ -726,9 +797,9 @@ function aspectsOf(pts){
 }
 const ASP_COLOR = { harmony:'var(--air)', tension:'var(--fire)', conj:'var(--water)' };
 
-/* 星盘轮：整宫制，上升点标在环上 */
-function chartSVG(sun, moon, ascLon){
-  const C = 160, R = 148, R2 = 116, RP = 84;
+/* 星盘轮：整宫制，上升点标在环上，十个行星按黄经排布 */
+function chartSVG(points, ascLon){
+  const C = 160, R = 148, R2 = 116, RP = 86;
   const pt = (lon, r) => {
     const d = ((lon - ascLon) + 360) % 360;
     const phi = (180 + d) * Math.PI / 180;
@@ -743,26 +814,52 @@ function chartSVG(sun, moon, ascLon){
     g += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="var(--hair)"/>`;
   }
   for (let i = 0; i < 12; i++){
-    const [x,y] = pt(i * 30 + 15, 132);
-    g += `<text x="${f(x)}" y="${f(y)}" font-size="12" fill="var(--mute)" text-anchor="middle"
+    const [x,y] = pt(i * 30 + 15, 133);
+    g += `<text x="${f(x)}" y="${f(y)}" font-size="11" fill="var(--mute)" text-anchor="middle"
       dominant-baseline="central" font-family="Segoe UI Symbol,Arial Unicode MS,serif">${SIGNS[i].sym}\uFE0E</text>`;
   }
-  const [ax1,ay1] = pt(ascLon, R2), [ax2,ay2] = pt(ascLon, 128);
+  // 上升点刻度
+  const [ax1,ay1] = pt(ascLon, R2), [ax2,ay2] = pt(ascLon, 129);
   g += `<line x1="${f(ax1)}" y1="${f(ay1)}" x2="${f(ax2)}" y2="${f(ay2)}" stroke="var(--ink)" stroke-width="2"/>`;
   g += `<circle cx="${f(ax2)}" cy="${f(ay2)}" r="2" fill="var(--ink)"/>`;
-  const labels = ['太阳','月亮','上升'];
-  const P = [{ lon: sun, r: RP }, { lon: moon, r: RP }, { lon: ascLon, r: R2 }];
-  aspectsOf([{ lon: sun, label: '太阳' }, { lon: moon, label: '月亮' }, { lon: ascLon, label: '上升' }])
-    .forEach(x => {
-      const [x1,y1] = pt(P[labels.indexOf(x.a.label)].lon, P[labels.indexOf(x.a.label)].r);
-      const [x2,y2] = pt(P[labels.indexOf(x.b.label)].lon, P[labels.indexOf(x.b.label)].r);
-      g += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"
-        stroke="${ASP_COLOR[x.asp.kind]}" stroke-width="1" opacity=".6"
-        stroke-dasharray="${x.asp.kind === 'tension' ? '3 3' : 'none'}"/>`;
-    });
-  const [sx,sy] = pt(sun, RP), [mx,my] = pt(moon, RP);
-  g += `<circle cx="${f(sx)}" cy="${f(sy)}" r="3.2" fill="var(--fire)"/>`;
-  g += `<circle cx="${f(mx)}" cy="${f(my)}" r="3.2" fill="var(--air)"/>`;
+
+  // 行星位置：按黄经排序，拥挤时分到不同半径
+  const RINGS = [92, 106, 78, 64];
+  const sorted = points.slice().sort((a, b) => a.lon - b.lon);
+  const used = RINGS.map(() => []);
+  const placed = sorted.map(p => {
+    let ring = 0;
+    while (ring < RINGS.length - 1 && used[ring].some(lon => Math.abs(((lon - p.lon + 540) % 360) - 180) < 9)) ring++;
+    used[ring].push(p.lon);
+    return { ...p, ring, r: RINGS[ring] };
+  });
+  // 紧相位连线（容许 ≤2°，最多 12 条）
+  const aspPts = points.map((p, i) => ({ lon: p.lon, i }));
+  const lines = [];
+  for (let i = 0; i < aspPts.length; i++) for (let j = i + 1; j < aspPts.length; j++){
+    const s = Math.abs(((aspPts[i].lon - aspPts[j].lon + 540) % 360) - 180);
+    for (const a of ASPECTS){
+      const diff = Math.abs(s - a.angle);
+      if (diff <= Math.min(3, a.orb)) { lines.push({ i, j, kind: a.kind, diff }); break; }
+    }
+  }
+  lines.sort((a, b) => a.diff - b.diff);
+  const RAS = 46; // 相位线画在内圈，不压行星符号
+  lines.slice(0, 14).forEach(l => {
+    const p1 = placed.find(p => p.lon === points[l.i].lon), p2 = placed.find(p => p.lon === points[l.j].lon);
+    const [x1,y1] = pt(p1.lon, RAS), [x2,y2] = pt(p2.lon, RAS);
+    g += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"
+      stroke="${ASP_COLOR[l.kind]}" stroke-width="1" opacity=".5"
+      stroke-dasharray="${l.kind === 'tension' ? '3 3' : 'none'}"/>`;
+  });
+  // 行星符号
+  placed.forEach(p => {
+    if (!p.glyph) return;
+    const [x,y] = pt(p.lon, p.r);
+    g += `<text x="${f(x)}" y="${f(y)}" font-size="13" fill="${p.color || 'var(--body)'}"
+      text-anchor="middle" dominant-baseline="central"
+      font-family="Segoe UI Symbol,Arial Unicode MS,serif">${p.glyph}\uFE0E</text>`;
+  });
   return `<svg viewBox="0 0 320 320" width="100%" role="img" aria-label="本命盘示意图">${g}</svg>`;
 }
 
@@ -1117,22 +1214,40 @@ function initNatal(){
     const ascLon = parts[2].raw;
     const ascSignIdx = Math.floor(ascLon / 30);
     const houseOf = idx => ((idx - ascSignIdx + 12) % 12) + 1;
-    const asp = aspectsOf(parts.map(p => ({ lon: p.raw, label: p.label })));
+
+    // 十行星
+    const bodies = [
+      { n:'太阳', g:'☉', lon: parts[0].raw, color:'var(--fire)' },
+      { n:'月亮', g:'☽', lon: parts[1].raw, color:'var(--air)' },
+      ...PLANETS.map(p => ({
+        n: p.n, g: p.g, lon: planetLon(p.k, jd), retro: isRetro(p.k, jd), color:'var(--body)'
+      }))
+    ];
+    const planetRows = bodies.map(b => {
+      const sg = signOfLongitude(b.lon);
+      const s = SIGNS.find(x => x.key === sg.key);
+      return `<div class="prow">
+        <span class="pg" style="color:${b.color}">${b.g}\uFE0E</span>
+        <span class="pn">${b.n}${b.retro ? '<i>℞</i>' : ''}</span>
+        <span class="ps" style="color:${EL_C[s.el]}">${sg.name} ${sg.degInt}°${String(sg.min).padStart(2,'0')}′</span>
+        <span class="ph">${houseOf(sg.idx)} 宫</span>
+      </div>`;
+    }).join('');
+
+    // 相位：十行星 + 上升，按紧密程度排序
+    const allPts = bodies.map(b => ({ lon: b.lon, label: b.n })).concat([{ lon: ascLon, label: '上升' }]);
+    const asp = aspectsOf(allPts).sort((a, b) => a.orb - b.orb);
+    const TOP = 10;
     const aspHTML = asp.length
-      ? `<div class="asps"><div class="lab3">相位 · Aspects</div>`
-        + asp.map(x => `<div class="arow" data-kind="${x.asp.kind}">
+      ? `<div class="asps"><div class="lab3">相位 · ${asp.length} 条，按紧密程度列前 ${Math.min(TOP, asp.length)}</div>`
+        + asp.slice(0, TOP).map(x => `<div class="arow" data-kind="${x.asp.kind}">
             <span class="an">${x.a.label} ${x.asp.n} ${x.b.label}</span>
             <span class="ad">${Math.round(x.sep)}°　容许 ${x.orb.toFixed(1)}°</span>
           </div>`).join('')
-        + (asp.some(x => x.asp.kind === 'tension')
-            ? `<p class="rpara">刑与冲是张力：这两部分会反复互相拉扯，越用力越明显。它不必然是坏事——你多数成长都发生在这条线上。</p>` : '')
-        + (asp.some(x => x.asp.kind === 'harmony')
-            ? `<p class="rpara">六合与三合是顺流：这两部分互相加分，不太需要你刻意协调，但也容易被你当成理所当然。</p>` : '')
-        + (asp.some(x => x.asp.kind === 'conj')
-            ? `<p class="rpara">合是贴着走：两者几乎分不开。好处是专注、指向明确；代价是容易一起过火，缺一个踩刹车的人。</p>` : '')
+        + `<p class="rpara">颜色：橙色为张力（刑／冲），蓝色为顺流（六合／三合），紫色为合。容许度越小，这条相位在你身上越"说得准"。</p>`
         + `</div>`
       : `<div class="asps"><div class="lab3">相位 · Aspects</div>
-          <p class="rpara" style="margin-top:0">三个点之间没有落在容许度内的主要相位。这意味着日、月、上升各走各的：不太互相牵制，但也少有人替你收拢。</p>
+          <p class="rpara" style="margin-top:0">没有落在容许度内的主要相位。这意味着这些点各走各的：不太互相牵制，但也少有人替你收拢。</p>
         </div>`;
 
     const box = $('#natalRes');
@@ -1157,8 +1272,11 @@ function initNatal(){
     }).join('');
     box.innerHTML = `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
       + rows
-      + `<div class="wheel">${chartSVG(parts[0].raw, parts[1].raw, ascLon)}</div>`
-      + `<p class="wheel-cap">整宫制 · 外圈为十二宫，白线为上升点</p>`
+      + `<div class="wheel">${chartSVG(
+            bodies.map(b => ({ lon: b.lon, glyph: b.g, color: b.color }))
+              .concat([{ lon: ascLon, glyph: '', color: 'transparent' }]), ascLon)}</div>`
+      + `<p class="wheel-cap">整宫制 · 外圈十二宫 · 白线为上升点 · ℞ = 逆行</p>`
+      + `<div class="ptable"><div class="lab3">十行星 · Planets</div>${planetRows}</div>`
       + aspHTML
       + composeNatal(parts[0], parts[1], parts[2])
       + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
