@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>黄道十二宫 · 星座全图鉴</title>
+<meta name="description" content="十二星座完整图鉴：性格详解、爱情、事业、财运、健康、配对与幸运元素，附生日速查。">
+<meta name="theme-color" content="#F6F2E9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23A8352B'/%3E%3Ctext x='16' y='24' font-size='20' text-anchor='middle' fill='%23FFF8EE' font-family='serif'%3E%E2%99%88%3C/text%3E%3C/svg%3E">
+<style>
+/* ── 设计简报（与小六壬同一套语言，保持系列感） ──────────
+   画布 #F6F2E9 米纸 / 面 #FFFDF7 / 线 #DFD5C1 / 墨 #1F1A13
+   唯一强调色：朱砂 #A8352B —— 主操作、印章、关键数据
+   元素色码（火土风水）只做 6px 圆点与细边，不参与按钮
+   字号 4 级：display 40 / h2 20 / body 15 / caption 12
+   间距 8 基数；圆角 4 与 8；动效 200–260ms ease-out
+   ─────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --canvas:#F6F2E9; --surface:#FFFDF7; --surface-2:#EFE8D9;
+  --hairline:#DFD5C1; --hairline-2:#CBBFA6;
+  --ink:#1F1A13; --ink-2:#453C2C; --muted:#6B604D;
+  --accent:#A8352B; --accent-press:#872A22; --on-accent:#FFF8EE;
+  --fire:#B4442F; --earth:#8A6A3C; --air:#5E7C86; --water:#3F5A78;
+  --r-s:4px; --r-m:8px;
+  --font-serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,Georgia,serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --canvas:#14110C; --surface:#1C1811; --surface-2:#241F16;
+    --hairline:#332C20; --hairline-2:#4A4030;
+    --ink:#F3ECDC; --ink-2:#D6CBB4; --muted:#A6987E;
+    --accent:#D2604A; --accent-press:#E07660; --on-accent:#1A130E;
+    --fire:#D2604A; --earth:#B99A63; --air:#8FB0BA; --water:#7E9BC0;
+  }
+}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);
+  font-family:var(--font-sans);font-size:15px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(140,120,90,.045) 3px 4px)}
+h1,h2,h3,p,ul,ol,dl,dd,blockquote{margin:0}
+button{font:inherit;color:inherit}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;
+  padding:0 20px calc(48px + env(safe-area-inset-bottom))}
+.eyebrow{font-size:12px;line-height:1.5;letter-spacing:.34em;color:var(--muted);font-weight:500}
+.caption{font-size:12px;line-height:1.6;color:var(--muted)}
+h1{font-family:var(--font-serif);font-weight:600;letter-spacing:.06em}
+h2{font-family:var(--font-serif);font-size:20px;font-weight:600;letter-spacing:.04em}
+
+.hero{padding:44px 0 20px;text-align:center}
+.hero .eyebrow{margin-bottom:14px}
+.hero h1{font-size:clamp(34px,10vw,42px);line-height:1.2;letter-spacing:.16em;margin-left:.16em}
+.hero .lede{margin-top:12px;color:var(--muted);font-size:14px;letter-spacing:.06em}
+
+/* 生日查询 */
+.finder{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-m);
+  padding:16px;margin-top:8px}
+.finder .row{display:flex;gap:10px;align-items:flex-end}
+.field{flex:1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.08em}
+.field select{width:100%;min-height:44px;padding:8px 10px;font-size:16px;font-family:var(--font-sans);
+  font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--hairline-2);
+  border-radius:var(--r-s);appearance:none;-webkit-appearance:none;text-align:center;
+  font-variant-numeric:tabular-nums}
+.field select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.finder .btn{flex:none;min-height:44px;padding:0 18px}
+.result{margin-top:14px;padding:14px;border:1px dashed var(--hairline-2);border-radius:var(--r-s);
+  display:none;animation:rise .26s var(--ease) both}
+.result.on{display:block}
+.result .zname{font-family:var(--font-serif);font-size:22px;letter-spacing:.08em}
+.result .zmeta{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+/* 元素筛选 */
+.seg{display:flex;gap:4px;margin:26px 0 0;padding:4px;background:var(--surface-2);
+  border-radius:var(--r-m);border:1px solid var(--hairline)}
+.seg button{flex:1;min-height:38px;border:0;background:transparent;color:var(--muted);
+  border-radius:var(--r-s);cursor:pointer;font-size:13.5px;letter-spacing:.04em;
+  transition:background .2s var(--ease),color .2s var(--ease)}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600}
+
+/* 十二宫网格 */
+.zgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.zcard{position:relative;text-align:left;background:var(--surface);border:1px solid var(--hairline);
+  border-radius:var(--r-m);padding:12px 12px 12px 14px;cursor:pointer;min-height:112px;
+  transition:border-color .2s var(--ease),background .2s var(--ease)}
+.zcard:active{background:var(--surface-2)}
+.zcard::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;
+  background:var(--el,var(--hairline-2))}
+.zcard .sym{font-size:22px;line-height:1;color:var(--el,var(--ink-2));font-family:"Segoe UI Symbol","Arial Unicode MS",var(--font-serif),serif;font-variant-emoji:text}
+.zcard .nm{font-family:var(--font-serif);font-size:17px;letter-spacing:.08em;margin-top:6px}
+.zcard .dt{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.zcard .kw{font-size:11.5px;color:var(--ink-2);margin-top:6px;line-height:1.5;opacity:.85}
+.zcard[hidden]{display:none}
+
+/* 视图 */
+.view{display:none}
+.view.active{display:block;animation:rise .26s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* 详情 */
+.back{background:none;border:0;padding:12px 0;color:var(--muted);font-size:13px;
+  letter-spacing:.1em;cursor:pointer;min-height:44px}
+.dhead{text-align:center;padding:8px 0 4px}
+.dseal{display:inline-grid;place-items:center;width:76px;height:76px;border:3px solid var(--accent);
+  border-radius:var(--r-s);font-size:38px;line-height:1;color:var(--accent);
+  font-family:"Segoe UI Symbol","Arial Unicode MS",var(--font-serif),serif;font-variant-emoji:text}
+.dhead h1{font-size:34px;letter-spacing:.14em;margin-top:14px;margin-left:.14em}
+.dhead .en{font-size:12px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;margin-top:4px}
+.dhead .dates{font-family:var(--font-serif);font-size:15px;color:var(--ink-2);margin-top:10px;
+  letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.chip{font-size:12px;padding:5px 10px;border:1px solid var(--hairline);border-radius:var(--r-s);
+  color:var(--muted);background:var(--surface)}
+.chip b{color:var(--ink-2);font-weight:600}
+
+.block{margin-top:26px}
+.block>h2{margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.block>h2::after{content:"";flex:1;height:1px;background:var(--hairline)}
+.block .body{font-size:15px;line-height:1.9;color:var(--ink-2);text-align:justify}
+.quote{font-family:var(--font-serif);font-size:16px;line-height:2;letter-spacing:.06em;
+  color:var(--ink-2);text-align:center;padding:18px 14px;background:var(--surface);
+  border:1px solid var(--hairline);border-radius:var(--r-m);margin-top:20px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-s);padding:10px 12px}
+.item dt{font-size:12px;color:var(--muted);letter-spacing:.08em;margin-bottom:2px}
+.item dd{font-size:13.5px;line-height:1.75;color:var(--ink-2);margin:0}
+
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo .col{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-s);padding:12px}
+.duo h3{font-size:12.5px;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;font-weight:500}
+.duo ul{list-style:none;padding:0;margin:0}
+.duo li{font-size:13.5px;line-height:1.8;color:var(--ink-2);padding-left:14px;position:relative}
+.duo li::before{content:"";position:absolute;left:2px;top:.72em;width:4px;height:4px;border-radius:50%;
+  background:var(--el,var(--accent))}
+
+.matchrow{display:flex;align-items:baseline;gap:8px;padding:10px 12px;background:var(--surface);
+  border:1px solid var(--hairline);border-radius:var(--r-s);margin-bottom:6px}
+.matchrow .k{font-size:12px;color:var(--muted);letter-spacing:.1em;flex:none;width:52px}
+.matchrow .v{font-size:14px;color:var(--ink-2);line-height:1.7}
+.matchrow .v b{font-family:var(--font-serif);color:var(--ink);letter-spacing:.06em}
+
+.luck{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.luck div{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-s);
+  padding:10px 8px;text-align:center}
+.luck .k{font-size:11.5px;color:var(--muted);letter-spacing:.08em}
+.luck .v{font-size:14px;color:var(--ink-2);margin-top:2px;font-weight:500}
+
+.btnrow{display:flex;gap:10px;margin-top:28px}
+.btn{display:block;width:100%;min-height:50px;border:0;border-radius:var(--r-m);
+  background:var(--accent);color:var(--on-accent);font-family:var(--font-serif);font-size:17px;
+  letter-spacing:.16em;text-indent:.16em;cursor:pointer;transition:background .18s var(--ease)}
+.btn:active{background:var(--accent-press)}
+.btn.ghost{background:transparent;color:var(--ink-2);border:1px solid var(--hairline-2);font-size:15px}
+
+/* 元素说明 */
+.eltable{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.eltable th,.eltable td{border-bottom:1px solid var(--hairline);padding:9px 6px;text-align:left;vertical-align:top}
+.eltable th{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.1em}
+.eltable td .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--hairline);
+  font-size:12px;line-height:1.9;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media (max-width:340px){.zgrid{grid-template-columns:1fr}.grid2,.duo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 图鉴首页 -->
+  <main class="view active" data-view="home">
+    <header class="hero">
+      <p class="eyebrow">黄道十二宫</p>
+      <h1>星座全图鉴</h1>
+      <p class="lede">出生那天，太阳站在哪一格</p>
+    </header>
+
+    <section class="finder">
+      <div class="row">
+        <div class="field"><label for="mSel">月</label><select id="mSel"></select></div>
+        <div class="field"><label for="dSel">日</label><select id="dSel"></select></div>
+        <button class="btn" id="findBtn" style="width:auto">查</button>
+      </div>
+      <div class="result" id="findResult"></div>
+      <p class="caption" style="margin-top:12px">输入公历生日，看太阳落在哪个星座。</p>
+    </section>
+
+    <div class="seg" id="elSeg" role="tablist" aria-label="按元素筛选">
+      <button role="tab" data-el="all" aria-selected="true">全部</button>
+      <button role="tab" data-el="fire" aria-selected="false">火</button>
+      <button role="tab" data-el="earth" aria-selected="false">土</button>
+      <button role="tab" data-el="air" aria-selected="false">风</button>
+      <button role="tab" data-el="water" aria-selected="false">水</button>
+    </div>
+
+    <div class="zgrid" id="zgrid"></div>
+
+    <section class="block">
+      <h2>元素与四正</h2>
+      <p class="body" style="font-size:14px">十二宫不是十二个孤立性格，它由两套坐标交叉而成：<b>元素</b>（火土风水）决定你"为什么动"，<b>四正</b>（基本、固定、变动）决定你"怎么动"。</p>
+      <table class="eltable">
+        <thead><tr><th>元素</th><th>星座</th><th>气质</th></tr></thead>
+        <tbody>
+          <tr><td><span class="dot" style="background:var(--fire)"></span>火</td><td>白羊 · 狮子 · 射手</td><td>行动、热情、把想法立刻变成动作</td></tr>
+          <tr><td><span class="dot" style="background:var(--earth)"></span>土</td><td>金牛 · 处女 · 摩羯</td><td>务实、积累、相信看得见摸得着的东西</td></tr>
+          <tr><td><span class="dot" style="background:var(--air)"></span>风</td><td>双子 · 天秤 · 水瓶</td><td>交流、观念、活在信息与关系里</td></tr>
+          <tr><td><span class="dot" style="background:var(--water)"></span>水</td><td>巨蟹 · 天蝎 · 双鱼</td><td>感受、共情、靠情绪记忆世界</td></tr>
+        </tbody>
+      </table>
+      <p class="caption" style="margin-top:12px">同元素相隔 120°（三合），最省力；同四正相隔 90°（刑），最容易硌着。</p>
+    </section>
+
+    <p class="foot">星座是文化叙事，不是判决书。<br>出生日期正好卡在交界日（如 3 月 20–21 日）时，<br>需按出生年份与时刻查星历才算准。<br>内容仅供自省与娱乐，不作任何决策依据。</p>
+  </main>
+
+  <!-- 星座详情 -->
+  <main class="view" data-view="detail" id="detailView"></main>
+
+</div>
+
+<script>
+'use strict';
+/* ══════════ 十二宫数据 ══════════ */
+const SIGNS = [
+{key:'aries',name:'白羊座',en:'Aries',sym:'♈',dates:'3.21 – 4.19',el:'fire',elName:'火',mode:'基本宫',
+ ruler:'火星',house:'第一宫 · 自我',kw:['行动','直接','不服输'],
+ lucky:{color:'正红',num:'1 / 9',day:'星期二',gem:'红宝石',flower:'郁金香'},
+ body:'头部、面部、大脑',
+ one:'先做，再想——你的世界是按这个顺序展开的。',
+ read:'白羊是黄道的起点，像春天第一声破土。你的本能是"动"：听到问题先上手，遇到门槛先跨过去。这种直接让你在需要有人站出来的时候格外可靠，也让你在需要等待的时候格外难受。你不太记仇，因为你的注意力永远在下一件事上。真正的功课不是学会不冲，而是学会在冲之前，给自己留三秒钟。',
+ good:['决断快，敢担责','不记恨，情绪来得快去得也快','把沉闷的场面救活','面对未知时不怕试错'],
+ bad:['耐心短，容易半途换方向','话说太快，伤人不自知','被否定时反应过激','不喜欢重复与收尾'],
+ love:'喜欢就直说，不喜欢也藏不住。你要的是能跟你一起冲的人，而不是需要你反复解释的人。缺点是热度掉得快——一旦"追到手"变成"日常"，你会误以为不爱了。',
+ work:'适合从 0 到 1：开新项目、攻坚、救火。不适合长期守成。跟白羊共事要给他明确的决策权和截止线。',
+ money:'赚得快花得也快，冲动消费是主要漏洞。适合把"想买"的东西放 48 小时再决定。',
+ health:'注意头面部、偏头痛、上火与外伤。情绪一急就往头上冲，睡眠质量优先。',
+ friend:'朋友圈里那个"有事第一个到"的人。但你要记得：朋友也需要你先问一句"你还好吗"。',
+ best:['狮子座','射手座'],hard:['巨蟹座','摩羯座'],opp:'天秤座',
+ advice:'在开口前数三下，在动手前写一行字。你的能量是资产，别让它全花在原地转身。'},
+
+{key:'taurus',name:'金牛座',en:'Taurus',sym:'♉',dates:'4.20 – 5.20',el:'earth',elName:'土',mode:'固定宫',
+ ruler:'金星',house:'第二宫 · 价值',kw:['稳定','感官','占有'],
+ lucky:{color:'苔绿',num:'2 / 6',day:'星期五',gem:'祖母绿',flower:'铃兰'},
+ body:'颈部、咽喉、甲状腺',
+ one:'你要的不多，但你要的必须是真的。',
+ read:'金牛是"把东西做成实物"的人。你相信触感、味道、摸得到的成果，不信漂亮话。你的耐心在十二宫里排前二，一旦决定投入，能一钉一铆地做很久。别人以为你慢，其实你在称重——你在判断这件事值不值得，一旦确认值得，速度会吓人。你的安全感建立在"确定"上，所以变动对你来说是真实的疼痛，不是矫情。',
+ good:['耐力极强，能守得住','对品质有天然的判断力','情绪稳定，是别人的地基','说到做到，不轻易改口'],
+ bad:['固执，认定的事九头牛拉不回','变化面前先抵抗，后适应','占有欲容易变成控制','不擅长表达需求，爱憋着'],
+ love:'慢热但长情。你要的是"能一起过日子"的人，不是"能一起上热搜"的人。危险在于：你把稳定误当成爱，把不吵误当成好。',
+ work:'适合需要长期打磨的事：产品、手艺、财务、供应链。你是团队里那个"最后一定会交付"的人。',
+ money:'理财天赋在十二宫前列，但要防"只存不投"与"为品质过度消费"两种极端。',
+ health:'注意咽喉、颈椎、饮食过量与代谢。情绪压力容易转成"想吃点好的"。',
+ friend:'你是那种朋友十年不联系，一开口还是原来的语气的人。别因为怕麻烦就不主动。',
+ best:['处女座','摩羯座'],hard:['狮子座','水瓶座'],opp:'天蝎座',
+ advice:'把"我不想变"换成"我想先看清楚再变"。你的稳，是给别人用的，也要留一点给自己。'},
+
+{key:'gemini',name:'双子座',en:'Gemini',sym:'♊',dates:'5.21 – 6.21',el:'air',elName:'风',mode:'变动宫',
+ ruler:'水星',house:'第三宫 · 沟通',kw:['好奇','机敏','多变'],
+ lucky:{color:'浅黄',num:'3 / 5',day:'星期三',gem:'玛瑙',flower:'百合'},
+ body:'手臂、肩膀、肺部、神经系统',
+ one:'你的大脑有十六个窗口，全都开着。',
+ read:'双子的核心不是"善变"，是"好奇心没有刹车"。你能同时接住三个话题，在陌生场合五分钟就熟了。这种能力让你成为最好的传话人、翻译者、把复杂事情讲明白的人。代价是深度：你对很多东西都懂一点，但很少有东西让你愿意坐下来十年。你不是不专一，你是怕错过。',
+ good:['学东西快，上手迅速','表达能力强，能把死话讲活','适应力好，不挑环境','幽默，是场上的润滑剂'],
+ bad:['专注力短，容易开新坑','答应得太快，兑现得慢','情绪起伏跟着信息量走','用"开玩笑"回避认真'],
+ love:'你要的是"聊得来"，聊天一停关系就危险。你需要一个不查岗、但能接住你所有奇怪的伴侣。',
+ work:'适合传播、内容、销售、媒体、需要多线程的岗位。不适合需要长期沉默专注的工作。',
+ money:'收入渠道多但不稳，容易"看起来赚很多、年底没剩多少"。建议固定一个储蓄账户。',
+ health:'注意呼吸道、睡眠、神经性头痛与手部劳损。信息过载是真的会让人累。',
+ friend:'你是群聊里最活跃的那个，也是唯一记得每个人生日的那种人。',
+ best:['天秤座','水瓶座'],hard:['处女座','双鱼座'],opp:'射手座',
+ advice:'一年只认真押一件事。你的广度已经是天赋，缺的是那口深井。'},
+
+{key:'cancer',name:'巨蟹座',en:'Cancer',sym:'♋',dates:'6.22 – 7.22',el:'water',elName:'水',mode:'基本宫',
+ ruler:'月亮',house:'第四宫 · 家',kw:['守护','怀旧','敏感'],
+ lucky:{color:'月白',num:'2 / 7',day:'星期一',gem:'珍珠',flower:'白玫瑰'},
+ body:'胃、胸腔、消化系统',
+ one:'你记得每个人的口味，也记得每句话的刺。',
+ read:'巨蟹的天赋是"记住"——他记得谁在什么场合说过什么，记得家里的东西放在第几层。这种记忆让家变成家。你的情绪像潮水，涨落都有规律但不受控制；你不是玻璃心，你是感应太灵，别人的一点变化你比他自己先知道。你的问题从来不是"太敏感"，而是把别人的情绪也当成自己的责任。',
+ good:['共情力强，能接住别人的难过','顾家，把生活照料得很好','记忆力和细节感惊人','对认定的人极其忠诚'],
+ bad:['情绪内耗，容易翻旧账','防御性撤退，不说就走','把照顾变成控制','委屈不说，最后一起爆发'],
+ love:'你要的是"安全"，不是"刺激"。一旦觉得不安全，你会先缩回壳里，用冷淡试探对方。',
+ work:'适合需要细心与信任的岗位：教育、医疗、餐饮、人事、内容运营。团队里你是那个记得谁不吃辣的人。',
+ money:'偏保守，喜欢为家人花钱。要注意"情绪化消费"和"借钱给亲友"这两件事。',
+ health:'注意胃、乳腺、水肿与睡眠。情绪压抑会直接反映在消化系统。',
+ friend:'你是那个永远留着备用钥匙的人。但请记得，你也有资格被人照顾。',
+ best:['天蝎座','双鱼座'],hard:['白羊座','天秤座'],opp:'摩羯座',
+ advice:'把"他是不是不高兴"换成"我现在怎么样"。先照顾好自己，壳才有意义。'},
+
+{key:'leo',name:'狮子座',en:'Leo',sym:'♌',dates:'7.23 – 8.22',el:'fire',elName:'火',mode:'固定宫',
+ ruler:'太阳',house:'第五宫 · 创造',kw:['慷慨','自尊','表演'],
+ lucky:{color:'金色',num:'1 / 4',day:'星期日',gem:'黄玉',flower:'向日葵'},
+ body:'心脏、脊柱、背部',
+ one:'你可以不被理解，但不能不被看见。',
+ read:'狮子是十二宫里唯一由太阳守护的星座，所以你的自我必须是"发光"的。你慷慨、护短、答应的事会做到，而且你真心希望身边的人好——因为你的好，需要一个观众。这不是虚荣，是你的能量来源。你最大的软肋是"被忽视"，比被批评更痛。学会在没有掌声的时候也把事情做完，是狮子的成人礼。',
+ good:['大方，愿意给','有担当，出事不躲','天然的领导气场','对人真诚，不玩阴的'],
+ bad:['要面子，难认错','听不得否定，容易翻脸','烧钱维持体面','把"我说了算"当关心'],
+ love:'你爱得像在演戏，也真的投入。你需要被崇拜，而你也会把对方捧成主角。怕的是：对方一旦不配合这个剧本，你会觉得不被爱。',
+ work:'适合需要展示与决策的位置：管理、市场、演艺、销售、创业。给你台子，你能把它填满。',
+ money:'花在"体面"上的钱最多。要学会区分"必要的排面"和"给别人看的排面"。',
+ health:'注意心脏、血压、脊椎与用眼过度。你的透支常常来自"不能倒下"。',
+ friend:'你是朋友圈里那个请客的人，也是那个"你们有事怎么不叫我"的人。',
+ best:['白羊座','射手座'],hard:['金牛座','天蝎座'],opp:'水瓶座',
+ advice:'偶尔做一个没有观众的人。你会发现，不发光的时候你也还在。'},
+
+{key:'virgo',name:'处女座',en:'Virgo',sym:'♍',dates:'8.23 – 9.22',el:'earth',elName:'土',mode:'变动宫',
+ ruler:'水星',house:'第六宫 · 工作',kw:['分析','服务','完美'],
+ lucky:{color:'灰绿',num:'5 / 7',day:'星期三',gem:'蓝宝石',flower:'小雏菊'},
+ body:'肠道、腹部、神经系统',
+ one:'你不是挑剔，你只是看见了别人没看见的那 3%。',
+ read:'处女的脑内常驻一个质检员。你能一眼发现错别字、歪掉的画框、不对味的汤。这项能力让你成为最可靠的执行者、最好的编辑、最敢指出问题的人。但你也会用它对自己——把"还没做到最好"当成"我不够好"。你的成长不是降低标准，而是学会区分"必须精确"和"可以差不多"。',
+ good:['细致，交付质量高','逻辑清晰，善于排查','真心想帮人解决问题','自我要求高，不糊弄'],
+ bad:['过度挑剔，伤人伤己','焦虑，习惯性预演坏事','低估自己，把功劳说成运气','用"为你好"说重话'],
+ love:'你表达爱的方式是"替你想到"。但对方要的可能只是一句"我喜欢你"，而不是一份改进清单。',
+ work:'适合专业岗：编辑、QA、医疗、财务、研究、手作。你是那个"最后一关"的人。',
+ money:'记账清楚，不浪费。但会因为"这个不够好"而反复买同一个东西。',
+ health:'注意肠胃、焦虑性失眠、皮肤。你的病常常是"憋出来的"。',
+ friend:'你会在朋友说"随便"的时候，真的替他排出三个方案。请允许自己偶尔不管。',
+ best:['金牛座','摩羯座'],hard:['双子座','射手座'],opp:'双鱼座',
+ advice:'每天挑一件"做到 80 分就交"的事。你会发现天没塌。'},
+
+{key:'libra',name:'天秤座',en:'Libra',sym:'♎',dates:'9.23 – 10.23',el:'air',elName:'风',mode:'基本宫',
+ ruler:'金星',house:'第七宫 · 关系',kw:['平衡','审美','犹豫'],
+ lucky:{color:'粉白',num:'6 / 9',day:'星期五',gem:'蛋白石',flower:'玫瑰'},
+ body:'肾脏、腰部、内分泌',
+ one:'你可以把任何一场冲突，翻译成双方都能接受的话。',
+ read:'天秤的核心是"关系"——你的自我是在别人眼里成形的那个人。你天生懂分寸、懂场合、懂怎么让人舒服，这让你几乎不会被讨厌，代价是你很难说自己真正想要什么。你的犹豫不是没主见，是你能同时看见每一方的道理。真正的功课是：在所有人都满意之外，留一个位置给自己。',
+ good:['公正，能站在对方立场','审美在线，懂分寸','善于协调，化冲突为共识','待人有礼，不带攻击性'],
+ bad:['选择困难，反复权衡','逃避冲突，问题堆积','太在意别人评价','用"客气"保持距离'],
+ love:'你为关系而生，但也因此容易"为了不孤单而将就"。你需要的是并肩的人，不是需要你伺候的人。',
+ work:'适合谈判、设计、法务、公关、合作型岗位。你是把两拨人拉到一张桌子上的人。',
+ money:'愿意为美和体验付费。注意"为别人买单"和"选择困难导致反复比较浪费的时间成本"。',
+ health:'注意肾脏、腰背、内分泌与免疫力。长期压抑真实想法会以身体的方式出现。',
+ friend:'你是那个永远在调停的人。但朋友之间也需要有人先站队。',
+ best:['双子座','水瓶座'],hard:['巨蟹座','摩羯座'],opp:'白羊座',
+ advice:'先说出你的偏好，再说"都可以"。前者是立场，后者是礼貌。'},
+
+{key:'scorpio',name:'天蝎座',en:'Scorpio',sym:'♏',dates:'10.24 – 11.22',el:'water',elName:'水',mode:'固定宫',
+ ruler:'冥王星 / 火星',house:'第八宫 · 深层',kw:['洞察','专注','重生'],
+ lucky:{color:'酒红',num:'4 / 8',day:'星期二',gem:'黑曜石',flower:'彼岸花'},
+ body:'生殖系统、排泄系统、免疫',
+ one:'你只想知道真相，哪怕它不好看。',
+ read:'天蝎的雷达永远在扫描"没说出口的部分"。你能听出语气里的裂缝，也能在混乱里抓住那根线。你的专注力是十二宫之最：一旦认定，可以不计代价地扎进去。你不轻易信任，因为信任对你来说不是态度，是交出控制权。你的一生都在练习"放手"这件事——而每次放手，你都会真的变成另一个人。',
+ good:['洞察力强，看人极准','一旦投入就全力以赴','能扛住极端压力','对秘密守口如瓶'],
+ bad:['多疑，容易过度解读','记仇，报复心藏在深处','控制欲强，不肯示弱','极端——全给或全收回'],
+ love:'你爱得深、要得深、也怕得深。你需要绝对忠诚，一旦被背叛，你会连回忆一起删掉。',
+ work:'适合需要深挖与保密的事：调查、心理、金融、外科、风控。你是那个能扛到最后的人。',
+ money:'对钱有掌控欲，擅长资源整合。风险在于"孤注一掷"。',
+ health:'注意免疫、内分泌、生殖系统与情绪性失眠。别把心事全压成身体病。',
+ friend:'你的朋友不多，但每一个都是十年以上。你不解释，也不原谅。',
+ best:['巨蟹座','双鱼座'],hard:['狮子座','水瓶座'],opp:'金牛座',
+ advice:'试着说一次"我不确定"。示弱不是失去控制，是换一种方式被信任。'},
+
+{key:'sagittarius',name:'射手座',en:'Sagittarius',sym:'♐',dates:'11.23 – 12.21',el:'fire',elName:'火',mode:'变动宫',
+ ruler:'木星',house:'第九宫 · 远方',kw:['自由','乐观','求真'],
+ lucky:{color:'靛紫',num:'3 / 9',day:'星期四',gem:'紫水晶',flower:'蒲公英'},
+ body:'大腿、臀部、肝脏',
+ one:'你怕的不是远方，是被关在一个没有远方的地方。',
+ read:'射手的方向永远朝外：更远的地方、更大的问题、更真的答案。你的乐观不是天真，是一种生存策略——你相信事情总会变好，所以你敢先走一步。你说话直，是因为你懒得绕，也因为你觉得真相比礼貌重要。你的功课是"落地"：把想清楚的事做完，而不是想完就去追下一个。',
+ good:['乐观，能带动气氛','格局大，不斤斤计较','诚实，敢说真话','学习与适应能力强'],
+ bad:['承诺轻，兑现慢','说话不过脑，伤人','讨厌被约束，容易逃','细节与收尾是弱项'],
+ love:'你要的是能一起疯的同伴。一旦关系开始"管"，你会先跑。你不是不爱，是怕被驯服。',
+ work:'适合教育、旅行、传媒、外贸、需要出差与开拓的岗位。给你自由，你给结果。',
+ money:'对大钱不敏感，对小钱更随意。注意"冲动报名""说走就走"的开销。',
+ health:'注意大腿、髋部、肝脏与运动损伤。你的身体常常比理智先冲出去。',
+ friend:'你是那个说"走啊现在就去"的人。朋友需要你，但也需要你记得回头接他。',
+ best:['白羊座','狮子座'],hard:['处女座','双鱼座'],opp:'双子座',
+ advice:'把一件事做完再去下一件。你的自由不会因为收尾而减少。'},
+
+{key:'capricorn',name:'摩羯座',en:'Capricorn',sym:'♑',dates:'12.22 – 1.19',el:'earth',elName:'土',mode:'基本宫',
+ ruler:'土星',house:'第十宫 · 事业',kw:['责任','克制','长线'],
+ lucky:{color:'炭灰',num:'3 / 8',day:'星期六',gem:'石榴石',flower:'常春藤'},
+ body:'膝盖、骨骼、皮肤、牙齿',
+ one:'你算的是十年，不是这一季。',
+ read:'摩羯是十二宫里最懂"时间"的人。你能忍受别人忍不了的无聊，因为它通向你算过的那个结果。你不解释、不邀功、不撒娇，因为你的自尊建立在"我做到了"上面。这份克制让你成为最可靠的人，也让你成为最孤独的人——你把软弱当成负担，习惯自己扛。真正的成长，是允许自己在某些人面前不必强大。',
+ good:['自律，能长期坚持','责任心强，说到做到','抗压，越难越稳','规划清晰，看得远'],
+ bad:['过度自我要求，不会休息','情感表达少，显得冷','对别人也苛刻','把价值全部押在成就上'],
+ love:'你不轻易开始，开始了就很长。你的爱是"我负责"而不是"我想你"，对方常常感觉不到温度——其实你已经在替他规划十年后的事。',
+ work:'天生的管理者与执行者。适合需要长期积累的行业：金融、工程、法律、政企、实业。',
+ money:'储蓄与投资意识强，但容易过度保守，也容易为"稳妥"付太多溢价。',
+ health:'注意膝盖、骨骼、牙齿与久坐劳损。你的身体常常在"忙完这阵"之后倒下。',
+ friend:'朋友不多，但都是几十年的关系。你不擅长表达，但会在对方最需要的时候出现。',
+ best:['金牛座','处女座'],hard:['白羊座','天秤座'],opp:'巨蟹座',
+ advice:'每周留半天什么都不做。休息不是对目标的背叛。'},
+
+{key:'aquarius',name:'水瓶座',en:'Aquarius',sym:'♒',dates:'1.20 – 2.18',el:'air',elName:'风',mode:'固定宫',
+ ruler:'天王星 / 土星',house:'第十一宫 · 群体',kw:['独立','理性','超前'],
+ lucky:{color:'电蓝',num:'4 / 7',day:'星期六',gem:'青金石',flower:'兰花'},
+ body:'小腿、脚踝、循环系统',
+ one:'你站在人群里，但你的坐标在别处。',
+ read:'水瓶的脑子和别人不在同一条时间线上：别人在讨论怎么做得更好，你在问"为什么非得这么做"。你重视逻辑与公平，讨厌无意义的规矩，也不容易被人情绑住。你的疏离不是冷漠，是你需要一个观察距离才能看清。你最大的矛盾是：你关心"人类"，却常常搞不定"眼前这个人"。',
+ good:['独立思考，不随大流','视野超前，能看到趋势','对朋友讲义气，不势利','情绪稳定，讲道理'],
+ bad:['情感抽离，显得冷','固执己见，认定就听不进','用理性回避亲密','对常规不耐烦'],
+ love:'你需要的是一个"能聊"的伴侣，而不是一个"需要照顾"的人。你怕的是被期待、被黏住。',
+ work:'适合科技、研究、社会创新、需要打破规则的岗位。你是那个说"其实可以换个做法"的人。',
+ money:'对大额理性，对小额随意。容易在"新东西"上冲动，比如新设备、新课程。',
+ health:'注意小腿、脚踝、循环与神经性失调。你的身体也需要"被感受"而不是被管理。',
+ friend:'你对朋友的定义是"同类"，一旦认同，几十年不变。但请给对方一点温度，不只是观点。',
+ best:['双子座','天秤座'],hard:['金牛座','天蝎座'],opp:'狮子座',
+ advice:'试着在讲道理之前，先说一句"我理解你的感受"。'},
+
+{key:'pisces',name:'双鱼座',en:'Pisces',sym:'♓',dates:'2.19 – 3.20',el:'water',elName:'水',mode:'变动宫',
+ ruler:'海王星 / 木星',house:'第十二宫 · 潜意识',kw:['共情','想象','消融'],
+ lucky:{color:'海蓝',num:'2 / 7',day:'星期四',gem:'海蓝宝',flower:'鸢尾'},
+ body:'脚、淋巴、免疫系统',
+ one:'你同时活在这个世界和另一个世界里。',
+ read:'双鱼是十二宫的最后一格，所有前十一宫的东西都在你身上留了一点。你极容易共情——别人难过，你会真的身体不舒服。你有惊人的想象力，能写出、画出、听出别人感受不到的东西。你的困境是边界：你不太分得清"我的情绪"和"别人的情绪"，也不擅长拒绝。你需要的不是变强硬，是学会在被淹没之前，先上岸。',
+ good:['共情力最强，能真正理解人','想象力和艺术感受力强','温柔，不带攻击性','对人有天然的信任'],
+ bad:['边界模糊，容易被消耗','逃避冲突与现实','拖延，靠想象替代行动','情绪化，容易沉溺'],
+ love:'你爱的是"爱"本身。你容易把对方理想化，也容易在失望后独自消失。',
+ work:'适合艺术、创作、心理、疗愈、公益。你需要一个宽容的环境，而不是高压的赛道。',
+ money:'数字感弱，容易心软借钱、冲动买单。建议设一个"不用思考"的自动储蓄。',
+ health:'注意脚部、免疫、水肿与睡眠。你的身体对情绪极度敏感。',
+ friend:'你是那个永远愿意听人说完的人。也请找一个人，听你说完。',
+ best:['巨蟹座','天蝎座'],hard:['双子座','射手座'],opp:'处女座',
+ advice:'每天设一条边界，哪怕只是"今晚十点后不回消息"。岸是做出来的。'}
+];
+
+const EL_LABEL = {fire:'火',earth:'土',air:'风',water:'水'};
+const EL_COLOR = {fire:'var(--fire)',earth:'var(--earth)',air:'var(--air)',water:'var(--water)'};
+const MONTH_DAYS = [31,29,31,30,31,30,31,31,30,31,30,31];
+// 日期区间（含首尾），按太阳黄道
+const RANGES = [
+  {m:3,d:21,key:'aries'},{m:4,d:20,key:'taurus'},{m:5,d:21,key:'gemini'},
+  {m:6,d:22,key:'cancer'},{m:7,d:23,key:'leo'},{m:8,d:23,key:'virgo'},
+  {m:9,d:23,key:'libra'},{m:10,d:24,key:'scorpio'},{m:11,d:23,key:'sagittarius'},
+  {m:12,d:22,key:'capricorn'},{m:1,d:20,key:'aquarius'},{m:2,d:19,key:'pisces'}
+];
+
+const TXT = s => s.sym + '\uFE0E'; // 强制文本呈现，避免系统 emoji 字体
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ══════════ 生日 → 星座 ══════════ */
+function signOf(m, d){
+  const v = m * 100 + d;
+  if (v >= 1222 || v <= 119) return 'capricorn';
+  if (v <= 218) return 'aquarius';
+  if (v <= 320) return 'pisces';
+  if (v <= 419) return 'aries';
+  if (v <= 520) return 'taurus';
+  if (v <= 621) return 'gemini';
+  if (v <= 722) return 'cancer';
+  if (v <= 822) return 'leo';
+  if (v <= 922) return 'virgo';
+  if (v <= 1023) return 'libra';
+  if (v <= 1122) return 'scorpio';
+  return 'sagittarius';
+}
+function isCusp(m, d){
+  return RANGES.some(r => (r.m === m && r.d === d) || (r.m === m && r.d === d + 1));
+}
+
+/* ══════════ 渲染首页 ══════════ */
+function renderGrid(filter){
+  const g = $('#zgrid');
+  g.innerHTML = SIGNS.map(s => `
+    <button class="zcard" data-key="${s.key}" style="--el:${EL_COLOR[s.el]}">
+      <div class="sym">${TXT(s)}</div>
+      <div class="nm">${s.name}</div>
+      <div class="dt">${s.dates}</div>
+      <div class="kw">${s.kw.join(' · ')}</div>
+    </button>`).join('');
+  applyFilter(filter || 'all');
+  g.addEventListener('click', e => {
+    const b = e.target.closest('.zcard');
+    if (b) openSign(b.dataset.key);
+  });
+}
+function applyFilter(el){
+  $$('#zgrid .zcard').forEach(c => {
+    const s = SIGNS.find(x => x.key === c.dataset.key);
+    c.hidden = !(el === 'all' || s.el === el);
+  });
+}
+
+/* ══════════ 详情 ══════════ */
+function openSign(key){
+  const s = SIGNS.find(x => x.key === key);
+  if (!s) return;
+  const best = s.best.map(n => `<b>${n}</b>`).join('、');
+  const hard = s.hard.map(n => `<b>${n}</b>`).join('、');
+  const opp = s.opp;
+  const elColor = EL_COLOR[s.el];
+
+  $('#detailView').innerHTML = `
+    <button class="back" data-nav="home">← 回到图鉴</button>
+
+    <div class="dhead">
+      <div class="dseal">${TXT(s)}</div>
+      <h1>${s.name}</h1>
+      <p class="en">${s.en}</p>
+      <p class="dates">${s.dates}</p>
+      <div class="chips">
+        <span class="chip" style="border-color:${elColor}"><b style="color:${elColor}">${s.elName}</b> 象</span>
+        <span class="chip">${s.mode}</span>
+        <span class="chip">守护 <b>${s.ruler}</b></span>
+        <span class="chip">${s.house}</span>
+      </div>
+    </div>
+
+    <blockquote class="quote">${s.one}</blockquote>
+
+    <section class="block">
+      <h2>性格详解</h2>
+      <p class="body">${s.read}</p>
+    </section>
+
+    <section class="block">
+      <h2>优势与代价</h2>
+      <div class="duo" style="--el:${elColor}">
+        <div class="col"><h3>天赋</h3><ul>${s.good.map(t => `<li>${t}</li>`).join('')}</ul></div>
+        <div class="col"><h3>要付的账</h3><ul>${s.bad.map(t => `<li>${t}</li>`).join('')}</ul></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>各领域</h2>
+      <div class="grid2">
+        <div class="item"><dt>爱情</dt><dd>${s.love}</dd></div>
+        <div class="item"><dt>事业</dt><dd>${s.work}</dd></div>
+        <div class="item"><dt>财运</dt><dd>${s.money}</dd></div>
+        <div class="item"><dt>健康</dt><dd>${s.health}</dd></div>
+      </div>
+      <div class="item" style="margin-top:8px"><dt>友情</dt><dd>${s.friend}</dd></div>
+    </section>
+
+    <section class="block">
+      <h2>合盘</h2>
+      <div class="matchrow"><span class="k">最合</span><span class="v">${best}　同元素，三合，说话不用翻译</span></div>
+      <div class="matchrow"><span class="k">互补</span><span class="v"><b>${opp}</b>　对宫，能补上你缺的那一半，也最容易吵</span></div>
+      <div class="matchrow"><span class="k">磨合</span><span class="v">${hard}　刑，节奏对不上，需要刻意沟通</span></div>
+    </section>
+
+    <section class="block">
+      <h2>身体与幸运</h2>
+      <p class="body" style="font-size:14px;margin-bottom:10px">掌管部位　<b>${s.body}</b></p>
+      <div class="luck">
+        <div><div class="k">颜色</div><div class="v">${s.lucky.color}</div></div>
+        <div><div class="k">数字</div><div class="v">${s.lucky.num}</div></div>
+        <div><div class="k">星期</div><div class="v">${s.lucky.day}</div></div>
+      </div>
+      <div class="luck" style="margin-top:8px">
+        <div><div class="k">宝石</div><div class="v">${s.lucky.gem}</div></div>
+        <div><div class="k">花</div><div class="v">${s.lucky.flower}</div></div>
+        <div><div class="k">元素</div><div class="v">${s.elName}</div></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>一句建议</h2>
+      <p class="body">${s.advice}</p>
+    </section>
+
+    <div class="btnrow">
+      <button class="btn ghost" data-nav="home">← 回到十二宫</button>
+    </div>
+  `;
+  $$('#detailView [data-nav]').forEach(b => b.addEventListener('click', () => go('home')));
+  go('detail');
+}
+
+function go(view){
+  $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
+  window.scrollTo(0, 0);
+}
+
+/* ══════════ 初始化 ══════════ */
+function init(){
+  // 生日下拉
+  const ms = $('#mSel'), ds = $('#dSel');
+  ms.innerHTML = Array.from({length:12}, (_,i)=>`<option value="${i+1}">${i+1} 月</option>`).join('');
+  ds.innerHTML = Array.from({length:31}, (_,i)=>`<option value="${i+1}">${i+1} 日</option>`).join('');
+  const now = new Date();
+  ms.value = now.getMonth() + 1;
+  ds.value = Math.min(now.getDate(), 31);
+
+  $('#findBtn').addEventListener('click', () => {
+    const m = +ms.value, d = +ds.value;
+    if (d > MONTH_DAYS[m-1]) { m; toastInline(`注意：${m} 月没有 ${d} 日`); return; }
+    const key = signOf(m, d);
+    const s = SIGNS.find(x => x.key === key);
+    const box = $('#findResult');
+    box.innerHTML = `
+      <div class="zname">${TXT(s)} ${s.name}</div>
+      <div class="zmeta">${s.dates}　·　${s.elName}象　·　守护 ${s.ruler}　·　${s.mode}</div>
+      <div class="caption" style="margin-top:8px">${s.kw.join(' · ')}</div>
+      ${isCusp(m, d) ? `<div class="caption" style="margin-top:8px;color:var(--accent)">这天正好在交界，不同年份可能落在前后两个星座，建议按出生年份查星历。</div>` : ''}
+      <button class="btn ghost" style="margin-top:12px;min-height:42px;font-size:14px" data-open="${s.key}">看完整档案 →</button>`;
+    box.classList.add('on');
+    box.querySelector('[data-open]').addEventListener('click', () => openSign(key));
+  });
+
+  // 元素筛选
+  $$('#elSeg button').forEach(b => b.addEventListener('click', () => {
+    $$('#elSeg button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+    applyFilter(b.dataset.el);
+  }));
+
+  renderGrid('all');
+}
+function toastInline(msg){ const t = $('#findResult'); t.textContent = msg; t.classList.add('on'); }
+
+document.addEventListener('DOMContentLoaded', init);
+if (document.readyState !== 'loading') init();
+</script>
+</body>
+</html>
