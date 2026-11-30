@@ -53,45 +53,43 @@ try {
   console.log(JSON.stringify(await evalJS(`(() => ({
     title: document.title,
     cards: document.querySelectorAll('.zcard').length,
+    ring: document.querySelectorAll('.zsig').length,
     names: [...document.querySelectorAll('.zcard .nm')].map(e=>e.textContent),
     docH: document.documentElement.scrollHeight,
-    overflowX: document.documentElement.scrollWidth > window.innerWidth + 1
+    overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+    bg: getComputedStyle(document.body).backgroundColor
   }))()`), null, 1));
   await shot('01-home-390.png');
   await shot('02-home-full.png', true);
 
-  console.log('\n== 生日速查 ==');
-  const find = await evalJS(`(() => {
+  console.log('\n== 生日速查边界 ==');
+  console.log((await evalJS(`(() => {
     const out = [];
-    const cases = [[3,21],[4,19],[11,28],[12,22],[1,19],[1,20],[2,19],[3,20]];
-    for (const [m,d] of cases) out.push(m+'/'+d+' → '+signOf(m,d));
+    for (const [m,d] of [[3,21],[4,19],[11,28],[12,22],[1,19],[1,20],[2,19],[3,20]]) out.push(m+'/'+d+' -> '+signOf(m,d));
     return out;
-  })()`);
-  console.log(find.join('\n'));
+  })()`)).join('\n'));
 
   await evalJS(`(() => { document.querySelector('#mSel').value = 11; document.querySelector('#dSel').value = 28;
     document.querySelector('#findBtn').click(); return true; })()`);
   await sleep(400);
-  console.log(JSON.stringify(await evalJS(`(() => ({ res: document.querySelector('#findResult').innerText.replace(/\\n/g,' | ') }))()`), null, 1));
+  console.log(JSON.stringify(await evalJS(`document.querySelector('#findResult').innerText.replace(/\\n/g,' | ')`)));
   await shot('03-finder-390.png');
 
   console.log('\n== 元素筛选（火） ==');
   await evalJS(`document.querySelector('#elSeg [data-el="fire"]').click()`);
   await sleep(300);
-  console.log(JSON.stringify(await evalJS(`(() => ({
-    visible: [...document.querySelectorAll('.zcard')].filter(c=>!c.hidden).map(c=>c.querySelector('.nm').textContent)
-  }))()`), null, 1));
+  console.log(JSON.stringify(await evalJS(`[...document.querySelectorAll('.zcard')].filter(c=>!c.hidden).map(c=>c.querySelector('.nm').textContent)`)));
   await shot('04-filter-fire.png');
 
-  console.log('\n== 详情页（天蝎） ==');
+  console.log('\n== 详情（天蝎） ==');
   await evalJS(`document.querySelector('#elSeg [data-el="all"]').click(); openSign('scorpio')`);
   await sleep(500);
   console.log(JSON.stringify(await evalJS(`(() => ({
     view: document.querySelector('.view.active').dataset.view,
-    name: document.querySelector('.dhead h1').textContent,
-    chips: [...document.querySelectorAll('.dhead .chip')].map(e=>e.innerText),
-    blocks: [...document.querySelectorAll('#detailView .block h2')].map(e=>e.textContent),
-    match: [...document.querySelectorAll('.matchrow')].map(e=>e.innerText.replace(/\\n/g,' ')),
+    name: document.querySelector('.dhero h1').textContent,
+    facts: [...document.querySelectorAll('.dhero .facts .v')].map(e=>e.textContent),
+    labels: [...document.querySelectorAll('#detailView .sec .lab')].map(e=>e.textContent),
+    syn: [...document.querySelectorAll('#detailView .rows .row')].slice(-3).map(e=>e.innerText.replace(/\\n/g,' ')),
     overflowX: document.documentElement.scrollWidth > window.innerWidth + 1
   }))()`), null, 1));
   await shot('05-detail-390.png');
@@ -106,11 +104,11 @@ try {
   await sleep(400);
   await shot('08-detail-1440.png');
 
-  console.log('\n== 深色 390 ==');
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await sleep(300);
-  await shot('09-detail-dark.png');
+  console.log('\n== 环点击 ==');
+  await evalJS(`go('home'); document.querySelectorAll('.zsig')[4].click()`);
+  await sleep(400);
+  console.log('ring click ->', await evalJS(`document.querySelector('.dhero h1').textContent`));
+  await shot('09-ring-click.png');
 
   console.log('\n== 控制台 ==');
   if (!events.length) console.log('  无报错 / 无警告');
