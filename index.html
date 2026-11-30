@@ -127,6 +127,17 @@ button{font:inherit;color:inherit;background:none;border:0}
 .nsub em{font-style:normal;color:var(--dim);margin-right:4px}
 .nrow .ar{color:var(--dim);font-size:13px;margin-top:2px}
 
+.read3{border-top:1px solid var(--hair);margin-top:4px;padding-top:16px}
+.lab3{font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:12px}
+.rline{display:flex;gap:10px;margin-bottom:6px}
+.rline .rk{flex:none;width:20px;font-family:var(--font-serif);font-size:13px;color:var(--accent);opacity:.9}
+.rline .rv{font-size:13.5px;line-height:1.7;color:var(--mute)}
+.rline .rv b{color:var(--ink);font-weight:500}
+.rpara{font-size:14px;line-height:1.8;color:var(--body);margin-top:12px}
+.rpara b{color:var(--ink);font-weight:500}
+.rpara.tail{border-top:1px solid var(--hair);padding-top:12px;margin-top:14px;color:var(--ink)}
+
 /* ── 筛选 ── */
 .tabs{display:flex;gap:22px;margin-top:34px;border-bottom:1px solid var(--hair);overflow-x:auto;
   scrollbar-width:none}
@@ -531,6 +542,66 @@ const RISING_LINE = {
   aquarius:'特别、疏离，活在自己的频道。',
   pisces:'软、好说话，有点飘。'
 };
+/* 三宫合读碎片：芯（太阳驱动）/ 潮（月亮需要）/ 壳（上升外观） */
+const NATAL_FRAG = {
+  aries:{sun:'把念头立刻变成动作', moon:'一有情绪就要做点什么', rise:'利落、直接，先动手再解释'},
+  taurus:{sun:'把喜欢的东西做成实物', moon:'一个不会变的环境', rise:'稳妥、有质感，慢半拍'},
+  gemini:{sun:'把世界拆成能理解的信息', moon:'有人能接住你的话', rise:'机灵、话多，反应比谁都快'},
+  cancer:{sun:'把自己人照顾好、把根留住', moon:'一个随时能回去的地方', rise:'温和、有礼，先看再靠近'},
+  leo:{sun:'被看见，并且给得体面', moon:'被明确地重视', rise:'亮、有气场，站得住场'},
+  virgo:{sun:'把事做到没有可挑的地方', moon:'一切都在秩序里', rise:'干净、克制，说话有条理'},
+  libra:{sun:'把关系调到两边都舒服', moon:'有人陪着、不冷场', rise:'好看、得体，让人放松'},
+  scorpio:{sun:'弄清真相、握住关键', moon:'完全确定的关系', rise:'安静、有距离，眼神很重'},
+  sagittarius:{sun:'去更远的地方找答案', moon:'不被困住', rise:'松、爱笑，像随时要走'},
+  capricorn:{sun:'用时间换结果', moon:'事情都在控制里', rise:'稳、成熟，不太好接近'},
+  aquarius:{sun:'想明白规则为什么成立', moon:'留一点自己的距离', rise:'特别、疏离，自成一格'},
+  pisces:{sun:'把自己交给感受', moon:'被接纳、不用解释', rise:'软、好说话，有点飘'}
+};
+const EL_WORD = {fire:'火', earth:'土', air:'风', water:'水'};
+function elRel(a, b){
+  const k = [a, b].sort().join('-');
+  if (k === 'air-fire' || k === 'earth-water') return 'harmony';
+  if (k === 'fire-water' || k === 'air-earth') return 'tension';
+  return 'neutral';
+}
+function composeNatal(sun, moon, rise){
+  const f = NATAL_FRAG;
+  const elOf = k => (SIGNS.find(x => x.key === k) || {}).el || 'fire';
+  sun = { ...sun, el: elOf(sun.key) };
+  moon = { ...moon, el: elOf(moon.key) };
+  rise = { ...rise, el: elOf(rise.key) };
+  const sp = f[sun.key].sun, mn = f[moon.key].moon, rl = f[rise.key].rise;
+  const smRel = elRel(sun.el, moon.el), srRel = elRel(sun.el, rise.el);
+
+  const smText = smRel === 'harmony'
+    ? `太阳（${EL_WORD[sun.el]}）和月亮（${EL_WORD[moon.el]}）是同气的一组：你想要的和你要的，其实是同一件事——你想「<b>${sp}</b>」，同时也需要「<b>${mn}</b>」。这类组合不太内耗，但也容易被自己的惯性困住。`
+    : smRel === 'tension'
+      ? `太阳（${EL_WORD[sun.el]}）和月亮（${EL_WORD[moon.el]}）是相冲的一组：外面在「<b>${sp}</b>」，里面却要「<b>${mn}</b>」。这种拉扯不是矫情，是你真实的疲惫来源——你越用力完成前者，后者越缺。`
+      : `太阳（${EL_WORD[sun.el]}）和月亮（${EL_WORD[moon.el]}）不同步：一边在「<b>${sp}</b>」，一边在等「<b>${mn}</b>」。你需要在两者之间留一条缝，而不是让其中一个完全胜出。`;
+
+  const srText = srRel === 'harmony'
+    ? `壳和芯是一路的：别人先看到的「<b>${rl}</b>」，基本就是你本来的样子。好处是省力、不装；代价是藏不住，情绪都写在脸上。`
+    : srRel === 'tension'
+      ? `壳和芯不是一路的：别人先看到「<b>${rl}</b>」，但那不是你的目的——你真正在干的是「<b>${sp}</b>」。所以你常被误读，熟人第一次见你反而最不准。`
+      : `壳和芯之间有一点错位：别人看到的「<b>${rl}</b>」只是表层，你实际在做「<b>${sp}</b>」。不算矛盾，但需要给人一点时间才能看到第二层。`;
+
+  const tail = {
+    fire:'你的答案永远在行动里，不在思考里。',
+    earth:'你的答案在结果里，不在解释里。',
+    air:'你的答案在理解里，不在拥有里。',
+    water:'你的答案在关系里，不在道理里。'
+  }[sun.el];
+
+  return `<div class="read3">
+    <div class="lab3">三宫合读 · 壳 / 芯 / 潮</div>
+    <div class="rline"><span class="rk">壳</span><span class="rv">别人先遇到的是 <b>${rise.name}</b>——${rl}。</span></div>
+    <div class="rline"><span class="rk">芯</span><span class="rv">真正驱动你的是 <b>${sun.name}</b>——${sp}。</span></div>
+    <div class="rline"><span class="rk">潮</span><span class="rv">但私下你需要 <b>${moon.name}</b>——${mn}。</span></div>
+    <p class="rpara">${smText}</p>
+    <p class="rpara">${srText}</p>
+    <p class="rpara tail">一句话：${tail}</p>
+  </div>`;
+}
 const EL_C = {fire:'var(--fire)',earth:'var(--earth)',air:'var(--air)',water:'var(--water)'};
 const MONTH_DAYS = [31,29,31,30,31,30,31,31,30,31,30,31];
 
@@ -854,6 +925,7 @@ function initNatal(){
     }).join('');
     box.innerHTML = `<p class="bnote" style="margin:0 0 6px">太阳＝你想成为的人　·　月亮＝你私下需要的人　·　上升＝别人最先遇到的人</p>`
       + rows
+      + composeNatal(parts[0], parts[1], parts[2])
       + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
     box.classList.add('on');
     box.querySelectorAll('.nrow').forEach(r => r.addEventListener('click', () => openSign(r.dataset.key)));
