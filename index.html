@@ -4,8 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>十二宫 · THE ZODIAC ATLAS</title>
-<meta name="description" content="黄道十二宫图鉴：性格、爱情、事业、财运、健康、合盘与幸运元素，附生日速查。">
+<meta name="description" content="十二星座完整图鉴：性格、爱情、事业、合盘、幸运元素，附生日速查与太阳/月亮/上升三宫计算。">
 <meta name="theme-color" content="#0A0A0A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="十二宫 · THE ZODIAC ATLAS">
+<meta property="og:description" content="十二星座图鉴 + 本命盘：太阳、月亮、上升，按出生时间与城市实时计算。">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://cat8880.github.io/xingzuo/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0A0A'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23FFFFFF'%3E%E2%99%88%3C/text%3E%3C/svg%3E">
 <style>
 /* ── 设计简报：参考 x.ai 的「工程化宇宙感」 ────────────────
@@ -20,7 +25,7 @@
 *,*::before,*::after{box-sizing:border-box}
 :root{
   --canvas:#0A0A0A; --card:#191919; --card-2:#141414; --hair:#212327; --hair-2:#34383E;
-  --ink:#FFFFFF; --body:#DADBDF; --mute:#7D8187; --dim:#5C6066;
+  --ink:#FFFFFF; --body:#DADBDF; --mute:#949AA1; --dim:#787E86;
   --fire:#FF7A17; --earth:#C4A179; --air:#A0C3EC; --water:#9C8CF3;
   --font-sans:"Inter","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
   --font-mono:"GeistMono",ui-monospace,SFMono-Regular,Menlo,Monaco,"Cascadia Mono",monospace;
@@ -138,12 +143,33 @@ button{font:inherit;color:inherit;background:none;border:0}
 .rpara b{color:var(--ink);font-weight:500}
 .rpara.tail{border-top:1px solid var(--hair);padding-top:12px;margin-top:14px;color:var(--ink)}
 
+/* ── 详情工具条 ── */
+.dbar{display:flex;align-items:center;gap:10px;padding:6px 0 0}
+.dbar .sp{flex:1}
+.dbtn{min-height:40px;padding:0 12px;border:1px solid var(--hair-2);color:var(--mute);font-size:12px;
+  font-family:var(--font-mono);letter-spacing:.1em;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.dbtn:hover{color:var(--ink);border-color:var(--mute)}
+.dbtn:active{opacity:.7}
+.slink{color:var(--ink);border-bottom:1px solid var(--hair-2);cursor:pointer;padding:0 2px;
+  font-size:inherit;font-family:inherit;transition:border-color .18s var(--ease),color .18s var(--ease)}
+.slink:hover{border-color:var(--ink)}
+.ring-hint{text-align:center;margin-top:14px;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:60;
+  background:var(--ink);color:#0A0A0A;font-size:13px;padding:10px 16px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
 /* ── 筛选 ── */
 .tabs{display:flex;gap:22px;margin-top:34px;border-bottom:1px solid var(--hair);overflow-x:auto;
   scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;position:relative;padding:0 0 12px;font-family:var(--font-mono);font-size:11.5px;
-  letter-spacing:.18em;text-transform:uppercase;color:var(--dim);cursor:pointer;min-height:38px}
+.tabs button{flex:none;position:relative;padding:0 0 13px;font-family:var(--font-mono);font-size:11.5px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--dim);cursor:pointer;min-height:44px;
+  display:flex;align-items:flex-end;gap:5px}
+.tabs button i{font-style:normal;font-family:var(--font-sans);font-size:12px;letter-spacing:.02em;
+  color:inherit;opacity:.55;text-transform:none}
+.tabs button:hover{color:var(--mute)}
 .tabs button[aria-selected="true"]{color:var(--ink)}
 .tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;
   height:1px;background:var(--ink)}
@@ -251,6 +277,7 @@ button{font:inherit;color:inherit;background:none;border:0}
           <div class="v">黄道</div>
         </div>
       </div>
+      <p class="ring-hint">Tap a glyph · 点符号进入档案</p>
     </section>
 
     <section class="finder">
@@ -288,11 +315,11 @@ button{font:inherit;color:inherit;background:none;border:0}
     </section>
 
     <nav class="tabs" id="elSeg" role="tablist" aria-label="按元素筛选">
-      <button role="tab" data-el="all" aria-selected="true">All</button>
-      <button role="tab" data-el="fire" aria-selected="false">Fire</button>
-      <button role="tab" data-el="earth" aria-selected="false">Earth</button>
-      <button role="tab" data-el="air" aria-selected="false">Air</button>
-      <button role="tab" data-el="water" aria-selected="false">Water</button>
+      <button role="tab" data-el="all" aria-selected="true">All <i>全部</i></button>
+      <button role="tab" data-el="fire" aria-selected="false">Fire <i>火</i></button>
+      <button role="tab" data-el="earth" aria-selected="false">Earth <i>土</i></button>
+      <button role="tab" data-el="air" aria-selected="false">Air <i>风</i></button>
+      <button role="tab" data-el="water" aria-selected="false">Water <i>水</i></button>
     </nav>
 
     <div class="grid" id="zgrid"></div>
@@ -743,14 +770,26 @@ function applyFilter(el){
   });
 }
 
-function openSign(key){
+/* 合盘里的星座名做成可跳转 */
+function linkSign(name){
+  const o = SIGNS.find(x => x.name === name);
+  return o ? `<button class="slink" data-go="${o.key}">${o.name}</button>` : `<b>${name}</b>`;
+}
+
+function buildDetail(key){
   const s = SIGNS.find(x => x.key === key);
   if (!s) return;
-  const best = s.best.map(n => `<b>${n}</b>`).join('、');
-  const hard = s.hard.map(n => `<b>${n}</b>`).join('、');
+  const best = s.best.map(n => linkSign(n)).join('、');
+  const hard = s.hard.map(n => linkSign(n)).join('、');
   const c = EL_C[s.el];
   $('#detailView').innerHTML = `
-    <button class="back" data-nav="home">← Index</button>
+    <div class="dbar">
+      <button class="dbtn" data-home>← INDEX</button>
+      <span class="sp"></span>
+      <button class="dbtn" data-prev>‹ 上一宫</button>
+      <button class="dbtn" data-next>下一宫 ›</button>
+      <button class="dbtn" data-copy>复制</button>
+    </div>
     <div class="dhero" style="--el:${c}">
       <div class="glyph">${TXT(s)}</div>
       <h1>${s.name}</h1>
@@ -794,7 +833,7 @@ function openSign(key){
       <div class="lab">Synastry</div>
       <div class="rows">
         <div class="row"><span class="k">最合</span><span class="v">${best}　同元素三合，说话不用翻译</span></div>
-        <div class="row"><span class="k">互补</span><span class="v"><b>${s.opp}</b>　对宫，补上你缺的那一半，也最容易吵</span></div>
+        <div class="row"><span class="k">互补</span><span class="v">${linkSign(s.opp)}　对宫，补上你缺的那一半，也最容易吵</span></div>
         <div class="row"><span class="k">磨合</span><span class="v">${hard}　刑，节奏对不上，需要刻意沟通</span></div>
       </div>
     </section>
@@ -822,15 +861,92 @@ function openSign(key){
       <p class="advise">${s.advice}</p>
     </section>
 
-    <div class="btns"><button class="pill" data-nav="home">← 回到十二宫</button></div>
+    <div class="btns"><button class="pill" data-home>← 回到十二宫</button></div>
   `;
-  $$('#detailView [data-nav]').forEach(b => b.addEventListener('click', () => go('home')));
-  go('detail');
+  wireDetail(s);
+}
+
+const BASE_TITLE = '十二宫 · THE ZODIAC ATLAS';
+
+/* ── 路由：hash = #/sign/<key> ── */
+function showHome(){
+  $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === 'home'));
+  document.title = BASE_TITLE;
+  window.scrollTo(0, 0);
+}
+function openSign(key){
+  const target = '#/sign/' + key;
+  if (location.hash === target) { renderDetail(key); return; }
+  location.hash = target;
+}
+function route(){
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  if (h.indexOf('sign/') === 0){
+    const k = h.slice(5);
+    if (SIGNS.some(s => s.key === k)) { renderDetail(k); return; }
+  }
+  showHome();
+}
+function renderDetail(key){
+  const s = SIGNS.find(x => x.key === key);
+  if (!s) { showHome(); return; }
+  buildDetail(key);
+}
+
+/* 详情页交互：返回 / 上一宫 / 下一宫 / 复制 / 键盘 */
+function wireDetail(s){
+  $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === 'detail'));
+  document.title = s.name + ' · 星座全图鉴';
+  window.scrollTo(0, 0);
+  const dv = $('#detailView');
+  dv.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => { location.hash = '#/'; }));
+  const i = SIGNS.findIndex(x => x.key === s.key);
+  const prev = SIGNS[(i + 11) % 12], next = SIGNS[(i + 1) % 12];
+  dv.querySelector('[data-prev]').addEventListener('click', () => openSign(prev.key));
+  dv.querySelector('[data-next]').addEventListener('click', () => openSign(next.key));
+  dv.querySelector('[data-prev]').title = prev.name;
+  dv.querySelector('[data-next]').title = next.name;
+  dv.querySelector('[data-copy]').addEventListener('click', () => copySign(s));
+  dv.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => openSign(b.dataset.go)));
+}
+function copySign(s){
+  const txt = [
+    `【${s.name}】${s.sym}  ${s.dates}`,
+    `${s.elName} · ${s.mode} · 守护 ${s.ruler} · ${s.house}`,
+    '',
+    s.one,
+    '',
+    '天赋：' + s.good.join('、'),
+    '要付的账：' + s.bad.join('、'),
+    '',
+    `建议：${s.advice}`,
+    '',
+    '—— 十二宫 · THE ZODIAC ATLAS'
+  ].join('\n');
+  const done = () => toast('已复制');
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+  } else fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done){
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请长按选择'); }
+  ta.remove();
+}
+let toastTimer = null;
+function toast(msg){
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
 }
 
 function go(view){
-  $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
-  window.scrollTo(0, 0);
+  if (view === 'home') { location.hash = '#/'; showHome(); return; }
+  showHome();
 }
 
 function init(){
@@ -865,6 +981,18 @@ function init(){
   renderRing();
   renderGrid('all');
   initNatal();
+
+  // 路由（手机返回键）与键盘
+  window.addEventListener('hashchange', route);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && location.hash) { location.hash = '#/'; return; }
+    if (String(location.hash).indexOf('#/sign/') !== 0) return;
+    const cur = SIGNS.findIndex(x => '#/sign/' + x.key === location.hash);
+    if (cur < 0) return;
+    if (e.key === 'ArrowLeft') openSign(SIGNS[(cur + 11) % 12].key);
+    if (e.key === 'ArrowRight') openSign(SIGNS[(cur + 1) % 12].key);
+  });
+  route();
 }
 
 /* ══════════ 本命盘 ══════════ */
@@ -880,9 +1008,18 @@ function initNatal(){
   cS.innerHTML = CITIES.map(([n],i)=>`<option value="${i}">${n}</option>`).join('')
     + `<option value="custom">自定义经纬度…</option>`;
 
-  // 默认：石狮（第 5 项）
+  // 默认：石狮（第 4 项，0 起）
   yS.value = '1998'; mS.value = '1'; dS.value = '1'; hS.value = '12'; miS.value = '0';
   cS.value = '4';
+  // 记住上次填的生日与城市
+  try {
+    const sv = JSON.parse(localStorage.getItem('zx.birth') || 'null');
+    if (sv && sv.y) {
+      yS.value = sv.y; mS.value = sv.m; dS.value = sv.d; hS.value = sv.h; miS.value = sv.mi;
+      if (sv.c !== undefined) cS.value = sv.c;
+      $('#customGeo').hidden = cS.value !== 'custom';
+    }
+  } catch (e) {}
   cS.addEventListener('change', () => { $('#customGeo').hidden = cS.value !== 'custom'; });
 
   $('#natalBtn').addEventListener('click', () => {
@@ -929,6 +1066,12 @@ function initNatal(){
       + `<p class="bnote" style="margin-top:12px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`;
     box.classList.add('on');
     box.querySelectorAll('.nrow').forEach(r => r.addEventListener('click', () => openSign(r.dataset.key)));
+    try {
+      localStorage.setItem('zx.birth', JSON.stringify({
+        y, m: mo, d, h, mi, c: cS.value,
+        lat: cS.value === 'custom' ? lat : undefined, lon: cS.value === 'custom' ? lon : undefined
+      }));
+    } catch (e) {}
   });
 }
 function toastNatal(msg){
