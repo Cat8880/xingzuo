@@ -110,6 +110,30 @@ try {
   console.log('ring click ->', await evalJS(`document.querySelector('.dhero h1').textContent`));
   await shot('09-ring-click.png');
 
+  console.log('\n== 本命盘 ==');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await evalJS(`go('home')`);
+  await evalJS(`(() => {
+    const set=(id,v)=>{const e=document.querySelector(id);e.value=String(v);e.dispatchEvent(new Event('change'));};
+    set('#ySel',1998); set('#bmSel',1); set('#bdSel',1); set('#hSel',12); set('#mSel2',0);
+    document.querySelector('#citySel').value='4';
+    document.querySelector('#natalBtn').click();
+    return true;
+  })()`);
+  await sleep(500);
+  console.log(JSON.stringify(await evalJS(`(() => ({
+    rows: [...document.querySelectorAll('#natalRes .nrow')].map(r=>r.innerText.replace(/\\n/g,' ')),
+    sig: [...document.querySelectorAll('#natalRes .nrow')].map(r=>r.dataset.key),
+    foot: (document.querySelector('#natalRes .bnote')||{}).innerText
+  }))()`), null, 1));
+  await shot('10-natal-390.png');
+
+  console.log('\n== 时间敏感性（+2 小时，上升应移动约 30°） ==');
+  console.log(JSON.stringify(await evalJS(`(() => {
+    const f=(h)=>{const jd=toJD(1998,1,1,h-8,0);return Math.round(ascendant(jd,24.73,118.65)*100)/100;};
+    return { at12: f(12), at14: f(14), delta: Math.round((((f(14)-f(12))+540)%360-180)*10)/10 };
+  })()`), null, 1));
+
   console.log('\n== 控制台 ==');
   if (!events.length) console.log('  无报错 / 无警告');
   else events.slice(0, 15).forEach(e => console.log('  [' + e.t + ']', e.x));

@@ -101,6 +101,29 @@ button{font:inherit;color:inherit;background:none;border:0}
 .res .go{margin-top:14px;min-height:42px;padding:0 18px;border:1px solid var(--hair-2);
   border-radius:999px;color:var(--ink);font-size:13px;cursor:pointer}
 
+/* ── 本命盘 ── */
+.birth{margin-top:14px;border:1px solid var(--hair);background:var(--card-2);padding:16px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:10px}
+.bhead .caption{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.bform{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.bform[hidden]{display:none}
+.bform .field label{font-size:9.5px;margin-bottom:6px}
+.bform .field select,.bform .field input{min-height:44px;font-size:14px;padding:6px 8px;border-radius:2px;
+  background:var(--card);border:1px solid var(--hair-2);color:var(--ink);width:100%;
+  font-family:var(--font-sans);font-weight:500;text-align:center;
+  appearance:none;-webkit-appearance:none;font-variant-numeric:tabular-nums}
+.bform .field select:focus,.bform .field input:focus{outline:1px solid var(--ink);outline-offset:1px}
+.bbtn{width:100%;margin-top:8px;min-height:46px}
+.bnote{font-size:11px;line-height:1.7;color:var(--dim);margin-top:12px}
+.nrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--hair);cursor:pointer}
+.nrow:last-child{border-bottom:0}
+.nrow .glyph{font-size:22px;line-height:1;width:24px;text-align:center}
+.nrow .nl{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);width:50px;flex:none}
+.nrow .nv{flex:1;font-size:15px;color:var(--ink)}
+.nrow .nv b{display:block;color:var(--mute);font-weight:400;font-family:var(--font-mono);font-size:11px;
+  letter-spacing:.06em;margin-top:2px}
+.nrow .ar{color:var(--dim);font-size:13px}
+
 /* ── 筛选 ── */
 .tabs{display:flex;gap:22px;margin-top:34px;border-bottom:1px solid var(--hair);overflow-x:auto;
   scrollbar-width:none}
@@ -222,6 +245,31 @@ button{font:inherit;color:inherit;background:none;border:0}
         <button class="pill" id="findBtn">查询</button>
       </div>
       <div class="res" id="findResult"></div>
+    </section>
+
+    <section class="birth">
+      <div class="bhead">
+        <span class="mono">Natal Chart · 本命盘</span>
+        <span class="caption">Sun / Moon / Rising</span>
+      </div>
+      <div class="bform">
+        <div class="field"><label for="ySel">出生年</label><select id="ySel"></select></div>
+        <div class="field"><label for="bmSel">月</label><select id="bmSel"></select></div>
+        <div class="field"><label for="bdSel">日</label><select id="bdSel"></select></div>
+      </div>
+      <div class="bform">
+        <div class="field"><label for="hSel">时</label><select id="hSel"></select></div>
+        <div class="field"><label for="mSel2">分</label><select id="mSel2"></select></div>
+        <div class="field"><label for="citySel">城市</label><select id="citySel"></select></div>
+      </div>
+      <div class="bform" id="customGeo" hidden>
+        <div class="field"><label for="latIn">纬度 N</label><input id="latIn" type="number" step="0.01" value="24.73"></div>
+        <div class="field"><label for="lonIn">经度 E</label><input id="lonIn" type="number" step="0.01" value="118.65"></div>
+        <div class="field"><label for="tzIn">时区 UTC+</label><input id="tzIn" type="number" step="0.5" value="8"></div>
+      </div>
+      <button class="pill bbtn" id="natalBtn">计算三宫</button>
+      <div class="res" id="natalRes"></div>
+      <p class="bnote">上升点每 4 分钟走 1°，出生时间请尽量精确到分钟；月亮约 33 分钟走 0.3°，若正好卡在换座那天，可能差一个星座。中国全境用 UTC+8（1991 年后无夏令时），港澳台同。</p>
     </section>
 
     <nav class="tabs" id="elSeg" role="tablist" aria-label="按元素筛选">
@@ -452,6 +500,81 @@ const SIGNS = [
 
 const EL_C = {fire:'var(--fire)',earth:'var(--earth)',air:'var(--air)',water:'var(--water)'};
 const MONTH_DAYS = [31,29,31,30,31,30,31,31,30,31,30,31];
+
+/* ══════════ 天文计算（Meeus 低精度，已用算例校验） ══════════ */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const n360 = x => ((x % 360) + 360) % 360;
+function toJD(y, mo, d, h, mi){
+  let Y = y, M = mo;
+  if (M <= 2) { Y -= 1; M += 12; }
+  const A = Math.floor(Y / 100), B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (Y + 4716)) + Math.floor(30.6001 * (M + 1)) + d + B - 1524.5 + (h + mi / 60) / 24;
+}
+function sunLongitude(jd){
+  const T = (jd - 2451545) / 36525;
+  const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+  const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * D2R;
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+    + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+  const om = (125.04 - 1934.136 * T) * D2R;
+  return n360(L0 + C - 0.00569 - 0.00478 * Math.sin(om));
+}
+function moonLongitude(jd){
+  const T = (jd - 2451545) / 36525;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T + T * T * T / 538841 - T * T * T * T / 65194000;
+  const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T + T * T * T / 545868 - T * T * T * T / 113065000) * D2R;
+  const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T + T * T * T / 24490000) * D2R;
+  const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + T * T * T / 69699 - T * T * T * T / 14712000) * D2R;
+  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T - T * T * T / 3526000 + T * T * T * T / 863310000) * D2R;
+  let s = 0;
+  s += 6.288774 * Math.sin(Mp);
+  s += 1.274027 * Math.sin(2 * D - Mp);
+  s += 0.658314 * Math.sin(2 * D);
+  s += 0.213618 * Math.sin(2 * Mp);
+  s += -0.185116 * Math.sin(M);
+  s += -0.114332 * Math.sin(2 * F);
+  s += 0.058793 * Math.sin(2 * D - 2 * Mp);
+  s += 0.057066 * Math.sin(2 * D - M - Mp);
+  s += 0.053322 * Math.sin(2 * D + Mp);
+  s += 0.045758 * Math.sin(2 * D - M);
+  s += -0.040923 * Math.sin(M - Mp);
+  s += -0.034720 * Math.sin(D);
+  s += -0.030383 * Math.sin(M + Mp);
+  s += 0.015327 * Math.sin(2 * D - 2 * F);
+  s += -0.012528 * Math.sin(Mp + 2 * F);
+  s += 0.010980 * Math.sin(Mp - 2 * F);
+  return n360(Lp + s);
+}
+function obliquity(jd){ const T = (jd - 2451545) / 36525; return (23.4392911 - 0.0130042 * T) * D2R; }
+function gmst(jd){ return n360(280.46061837 + 360.98564736629 * (jd - 2451545)); }
+function ascendant(jd, latDeg, lonDeg){
+  const eps = obliquity(jd);
+  const lst = n360(gmst(jd) + lonDeg) * D2R;
+  const phi = latDeg * D2R;
+  const y = Math.cos(lst);
+  const x = -(Math.sin(lst) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps));
+  return n360(Math.atan2(y, x) * R2D);
+}
+function signOfLongitude(lon){
+  const l = n360(lon);
+  const idx = Math.floor(l / 30) % 12;
+  const deg = l - idx * 30;
+  return { idx, key: SIGNS[idx].key, name: SIGNS[idx].name, degInt: Math.floor(deg), min: Math.floor((deg % 1) * 60) };
+}
+const CITIES = [
+  ['北京',39.90,116.41],['上海',31.23,121.47],['广州',23.13,113.26],['深圳',22.54,114.06],
+  ['石狮',24.73,118.65],['泉州',24.87,118.68],['厦门',24.48,118.09],['福州',26.07,119.30],
+  ['杭州',30.27,120.16],['宁波',29.87,121.55],['南京',32.06,118.80],['苏州',31.30,120.59],
+  ['无锡',31.49,120.31],['合肥',31.82,117.23],['济南',36.65,117.12],['青岛',36.07,120.38],
+  ['郑州',34.75,113.63],['武汉',30.59,114.31],['长沙',28.23,112.94],['南昌',28.68,115.86],
+  ['成都',30.57,104.07],['重庆',29.56,106.55],['昆明',25.04,102.72],['贵阳',26.65,106.63],
+  ['南宁',22.82,108.32],['海口',20.04,110.32],['西安',34.34,108.94],['兰州',36.06,103.83],
+  ['银川',38.49,106.23],['西宁',36.62,101.78],['乌鲁木齐',43.83,87.62],['拉萨',29.65,91.14],
+  ['天津',39.08,117.20],['石家庄',38.04,114.51],['太原',37.87,112.55],['呼和浩特',40.84,111.75],
+  ['沈阳',41.81,123.43],['长春',43.82,125.32],['哈尔滨',45.80,126.53],['大连',38.91,121.61],
+  ['香港',22.32,114.17],['澳门',22.20,113.54],['台北',25.03,121.57]
+];
+
 const RANGES = [
   {m:3,d:21},{m:4,d:20},{m:5,d:21},{m:6,d:22},{m:7,d:23},{m:8,d:23},
   {m:9,d:23},{m:10,d:24},{m:11,d:23},{m:12,d:22},{m:1,d:20},{m:2,d:19}
@@ -638,6 +761,65 @@ function init(){
 
   renderRing();
   renderGrid('all');
+  initNatal();
+}
+
+/* ══════════ 本命盘 ══════════ */
+function initNatal(){
+  const yS = $('#ySel'), mS = $('#bmSel'), dS = $('#bdSel'), hS = $('#hSel'), miS = $('#mSel2'), cS = $('#citySel');
+  if (!yS) return;
+  const nowY = new Date().getFullYear();
+  yS.innerHTML = Array.from({length: nowY - 1929}, (_,i)=>`<option value="${nowY-i}">${nowY-i}</option>`).join('');
+  mS.innerHTML = Array.from({length:12}, (_,i)=>`<option value="${i+1}">${i+1} 月</option>`).join('');
+  dS.innerHTML = Array.from({length:31}, (_,i)=>`<option value="${i+1}">${i+1} 日</option>`).join('');
+  hS.innerHTML = Array.from({length:24}, (_,i)=>`<option value="${i}">${String(i).padStart(2,'0')} 时</option>`).join('');
+  miS.innerHTML = Array.from({length:60}, (_,i)=>`<option value="${i}">${String(i).padStart(2,'0')} 分</option>`).join('');
+  cS.innerHTML = CITIES.map(([n],i)=>`<option value="${i}">${n}</option>`).join('')
+    + `<option value="custom">自定义经纬度…</option>`;
+
+  // 默认：石狮（第 5 项）
+  yS.value = '1998'; mS.value = '1'; dS.value = '1'; hS.value = '12'; miS.value = '0';
+  cS.value = '4';
+  cS.addEventListener('change', () => { $('#customGeo').hidden = cS.value !== 'custom'; });
+
+  $('#natalBtn').addEventListener('click', () => {
+    const y = +yS.value, mo = +mS.value, d = +dS.value, h = +hS.value, mi = +miS.value;
+    let lat, lon, tz = 8;
+    if (cS.value === 'custom'){
+      lat = parseFloat($('#latIn').value); lon = parseFloat($('#lonIn').value); tz = parseFloat($('#tzIn').value);
+      if (!isFinite(lat) || !isFinite(lon) || !isFinite(tz)) { toastNatal('经纬度或时区填错了'); return; }
+    } else {
+      const c = CITIES[+cS.value]; lat = c[1]; lon = c[2];
+    }
+    if (d > MONTH_DAYS[mo-1]) { toastNatal(`${mo} 月没有 ${d} 日`); return; }
+
+    const jd = toJD(y, mo, d, h - tz, mi);      // 本地钟表时 → UT
+    const parts = [
+      ['太阳', sunLongitude(jd)],
+      ['月亮', moonLongitude(jd)],
+      ['上升', ascendant(jd, lat, lon)]
+    ].map(([label, lonv]) => ({ label, ...signOfLongitude(lonv), raw: lonv }));
+
+    const box = $('#natalRes');
+    box.innerHTML = parts.map(p => {
+      const s = SIGNS.find(x => x.key === p.key);
+      return `<div class="nrow" data-key="${p.key}" style="--el:${EL_C[s.el]}">
+        <span class="glyph" style="color:${EL_C[s.el]}">${TXT(s)}</span>
+        <span class="nl">${p.label}</span>
+        <span class="nv">${p.name}<b>${p.degInt}°${String(p.min).padStart(2,'0')}′ · ${s.elName}</b></span>
+        <span class="ar">→</span>
+      </div>`;
+    }).join('');
+    box.classList.add('on');
+    box.querySelectorAll('.nrow').forEach(r => r.addEventListener('click', () => openSign(r.dataset.key)));
+    box.insertAdjacentHTML('beforeend',
+      `<p class="bnote" style="margin-top:10px">${y} 年 ${mo} 月 ${d} 日 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}　${cS.value==='custom'?'自定义':CITIES[+cS.value][0]}　UTC+${tz}</p>`);
+  });
+}
+function toastNatal(msg){
+  const box = $('#natalRes');
+  box.innerHTML = `<p class="bnote" style="color:var(--fire)">${msg}</p>`;
+  box.classList.add('on');
 }
 
 document.addEventListener('DOMContentLoaded', init);
